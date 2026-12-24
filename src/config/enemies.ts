@@ -96,7 +96,7 @@ export type ZombieType = keyof typeof ZOMBIES;
 export const ZOMBIE_LIST = Object.values(ZOMBIES) as ZombieDef[];
 export const ZOMBIE_INDEX: Record<string, number> = Object.fromEntries(ZOMBIE_LIST.map((z, i) => [z.id, i]));
 
-export type BossKind = 'butcher' | 'brood' | 'siren' | 'colossus' | 'wendigo' | 'leviathan' | 'worm';
+export type BossKind = 'butcher' | 'brood' | 'siren' | 'colossus' | 'wendigo' | 'leviathan' | 'worm' | 'sundew';
 export interface BossDef { kind: BossKind; name: string; title: string; hp: number; r: number; color: string }
 export const BOSSES: Record<BossKind, BossDef> = {
   butcher: { kind: 'butcher', name: 'Мясник', title: 'Хозяин бойни', hp: 3400, r: 40, color: '#c0392b' },
@@ -106,4 +106,5 @@ export const BOSSES: Record<BossKind, BossDef> = {
   wendigo: { kind: 'wendigo', name: 'Вендиго', title: 'Голод перевала', hp: 13000, r: 44, color: '#8fd8ff' },
   leviathan: { kind: 'leviathan', name: 'Левиафан', title: 'Ужас глубин', hp: 16500, r: 64, color: '#3ddbc0' },
   worm: { kind: 'worm', name: 'Песчаный червь', title: 'Хозяин песков', hp: 16500, r: 50, color: '#f0b04a' },
+  sundew: { kind: 'sundew', name: 'Росянка', title: 'Сердце джунглей', hp: 22000, r: 52, color: '#4fc96a' },
 };

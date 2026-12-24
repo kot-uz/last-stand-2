@@ -104,6 +104,34 @@ const mk: Record<string, () => BufferGeometry> = {
   },
   dune: () => new Builder().add(sph(9, 16), '#e2bc7a', { p: [0, -5.8, 0], s: [1.5, 1, 1.1], ao: 0.2 }).build(),
   mesa: () => new Builder().add(cyl(4.6, 6.4, 6, 9), '#b8703e', { p: [0, 3, 0], ao: 0.3 }).add(cyl(4.7, 4.7, 0.9, 9), '#d08a50', { p: [0, 4.3, 0] }).add(cyl(3.6, 4.4, 2.6, 8), '#a8623a', { p: [0.3, 7.2, 0.2] }).add(cyl(3.7, 3.7, 0.4, 8), '#d89a5e', { p: [0.3, 8.6, 0.2] }).build(),
+  palm0: () => palm(5.6, 0.9), palm1: () => palm(4.2, -0.6),
+  jtree: () => {
+    const b = new Builder(), T = '#5b4630';
+    b.limb([0, 0, 0], [0.2, 5.4, 0], 0.42, T);
+    for (let i = 0; i < 5; i++) { const a = i * 1.26; b.limb([0, 1.1, 0], [Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1], 0.18, T); }
+    for (let i = 0; i < 7; i++) { const a = i * 1.05, k = i ? 1.7 : 0; b.add(sph(i ? 1.35 : 1.7, 9), ['#2f7a3a', '#3f8f42', '#54a34a'][i % 3], { p: [0.2 + Math.cos(a) * k, 5.7 + (i % 2) * 0.5, Math.sin(a) * k], s: [1, 0.6, 1], part: SW, ao: 0.45 }); }
+    for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; b.add(cyl(0.05, 0.03, 2.8, 4), '#6fae4a', { p: [0.2 + Math.cos(a) * 1.9, 4.1, Math.sin(a) * 1.9], part: SW }); }
+    return b.build();
+  },
+  fern: () => {
+    const b = new Builder();
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; b.add(cone(0.22, 1.5, 4), i % 2 ? '#4fa046' : '#3b8a3c', { p: [Math.cos(a) * 0.55, 0.5, Math.sin(a) * 0.55], r: [Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0], s: [1, 1, 0.5], part: SW, ao: 0.4 }); }
+    return b.build();
+  },
+  bigleaf: () => {
+    const b = new Builder();
+    for (let i = 0; i < 6; i++) { const a = i * 1.05, h = 0.9 + (i % 3) * 0.35; b.limb([0, 0, 0], [Math.cos(a) * 0.5, h, Math.sin(a) * 0.5], 0.05, '#4d8a3a', { part: SW }, 4).add(sph(0.55, 8), i % 2 ? '#5cb84e' : '#3f9a48', { p: [Math.cos(a) * 0.85, h, Math.sin(a) * 0.85], s: [1, 0.14, 1], r: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], part: SW }); }
+    return b.add(sph(0.2, 7), '#ff5f7a', { p: [0, 1.2, 0], part: SW }).build();
+  },
+  mossrock: () => new Builder().add(sph(0.8, 6), '#6d7468', { p: [0, 0.35, 0], s: [1.3, 0.85, 1], r: [0.3, 0.4, 0] }).add(sph(0.7, 7), '#5f9a45', { p: [0, 0.66, 0], s: [1.15, 0.45, 0.9] }).build(),
+  ruin: () => {
+    const b = new Builder(), C = '#8b8f7c';
+    for (let i = 0; i < 4; i++) b.add(box(6.4 - i * 1.4, 1, 6.4 - i * 1.4, 0.08), sh(C, -0.06 * (i % 2)), { p: [0, 0.5 + i, 0], ao: 0.25 }).add(box(6.5 - i * 1.4, 0.14, 6.5 - i * 1.4, 0.04), '#5f9a45', { p: [0, 1.03 + i, 0] });
+    for (const x of [-0.6, 0.6]) b.add(box(0.5, 1.6, 0.5, 0.05), C, { p: [x, 4.8, 0] });
+    b.add(box(2.2, 0.5, 1.2, 0.06), sh(C, 0.1), { p: [0, 5.8, 0] });
+    for (const s of [-1, 1]) b.add(box(0.12, 3.4, 1.6, 0.03), sh(C, 0.14), { p: [s * 2.7, 1.9, 0], r: [0, 0, s * 0.62] });
+    return b.build();
+  },
   bush: () => {
     const b = new Builder();
     for (const [x, z, r] of [[-0.6, 0, 0.6], [0.5, 0.2, 0.7], [0, -0.3, 0.75]]) b.add(sph(r, 9), x > 0 ? '#5c9c42' : '#4f8a39', { p: [x, r * 0.7, z], s: [1, 0.85, 1], part: SW, ao: 0.45 });
@@ -227,6 +255,11 @@ const mk: Record<string, () => BufferGeometry> = {
   edge_snow: () => new Builder().add(sph(1, 9), '#f0f5fa', { p: [0.9, -0.1, -1], s: [1.1, 0.5, 1.5] }).add(sph(1, 9), '#e6eef6', { p: [1, -0.1, 1.1], s: [1.2, 0.42, 1.4] }).add(cyl(0.07, 0.07, 1.5, 6), '#d9482f', { p: [0.5, 0.7, 0] }).add(cyl(0.075, 0.075, 0.3, 6), '#ffffff', { p: [0.5, 1.1, 0] }).build(),
   edge_port: () => new Builder().add(box(0.8, 0.4, 4, 0.05), '#b5b2a8', { p: [0.4, 0.14, 0] }).add(box(0.82, 0.42, 0.9, 0.04), '#3ba99a', { p: [0.4, 0.14, -1.4] }).add(box(0.82, 0.42, 0.9, 0.04), '#3ba99a', { p: [0.4, 0.14, 0.6] }).build(),
   edge_desert: () => new Builder().add(sph(1, 9), '#e4be7c', { p: [0.9, -0.15, -1], s: [1.2, 0.42, 1.6] }).add(sph(1, 9), '#d9b06c', { p: [1.1, -0.15, 1.1], s: [1.3, 0.36, 1.4] }).add(box(0.18, 0.9, 0.18, 0.03), '#8a5f3a', { p: [0.55, 0.45, 0], r: [0.08, 0, 0.1] }).build(),
+  edge_jungle: () => {
+    const b = new Builder().add(sph(1, 8), '#4a7d36', { p: [1, -0.15, 0], s: [1.1, 0.4, 2.2] });
+    for (let i = 0; i < 7; i++) b.add(cone(0.16, 0.8 + (i % 3) * 0.2, 4), i % 2 ? '#5fa648' : '#468a3a', { p: [0.4 + (i % 3) * 0.35, 0.38, -1.75 + i * 0.57], r: [(i % 2) * 0.3 - 0.15, i, 0.25], part: SW });
+    return b.build();
+  },
   rail: () => new Builder().add(box(0.12, 0.12, 1, 0), '#ffffff', { p: [0, 1.05, 0] }).add(box(0.08, 0.08, 1, 0), '#d0d0d0', { p: [0, 0.6, 0] }).add(box(0.16, 1.1, 0.16, 0.02), '#e8e8e8', { p: [0, 0.55, 0] }).add(box(0.5, 1.1, 1.02, 0), '#8b867c', { p: [0.05, -0.45, 0] }).build(),
   pillar: () => new Builder().add(box(9, 6, 1.6, 0.1), '#7c776d', { p: [0, -3.8, 0] }).build(),
   // rotors of the evacuation helicopter are a spinning part
@@ -246,6 +279,17 @@ function container(c: string) {
   b.add(box(3, 3, 7, 0.05), c, { p: [0, 1.5, 0] });
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) b.add(box(0.1, 2.6, 0.34, 0), sh(c, -0.18), { p: [s * 1.52, 1.5, -3 + i * 0.75] });
   b.add(box(0.1, 2.6, 0.1, 0), '#dddddd', { p: [0.3, 1.5, 3.54] }).add(box(0.1, 2.6, 0.1, 0), '#dddddd', { p: [-0.3, 1.5, 3.54] });
+  return b.build();
+}
+function palm(h: number, lean: number) {
+  const b = new Builder();
+  const at = (k: number): [number, number, number] => [lean * k * k, h * k, 0];
+  for (let i = 0; i < 5; i++) b.limb(at(i / 5), at((i + 1) / 5), 0.26 - i * 0.025, i % 2 ? '#8a6a44' : '#7a5c3a');
+  for (let i = 0; i < 8; i++) {
+    const a = i * 0.785, c = i % 2 ? '#4aa548' : '#378f40', x = Math.cos(a), z = Math.sin(a);
+    b.add(sph(1, 8), c, { p: [lean + x * 0.95, h + 0.25, z * 0.95], s: [1.05, 0.08, 0.34], r: [0, -a, 0.15], part: SW }).add(sph(1, 8), sh(c, -0.1), { p: [lean + x * 2.2, h - 0.25, z * 2.2], s: [0.85, 0.07, 0.26], r: [0, -a, -0.65], part: SW });
+  }
+  for (let i = 0; i < 3; i++) b.add(sph(0.2, 7), '#6b4a2a', { p: [lean + Math.cos(i * 2.1) * 0.28, h - 0.12, Math.sin(i * 2.1) * 0.28] });
   return b.build();
 }
 function cactus(h: number, c: string) {

@@ -10,7 +10,7 @@ import { POWERS, type PowerId } from '../config/props';
 import { LEADER_WEAPONS } from '../config/weapons';
 import { clamp, damp, lerp } from '../core/util';
 import { ROAD_L, ROAD_R, VIEW_W, World, type Boss, type Member, type Prop } from '../sim/world';
-import { ERUPT_AHEAD, ERUPT_R } from '../sim/boss';
+import { ERUPT_AHEAD, ERUPT_R, VINE_LANE, VINE_WARN, vineX } from '../sim/boss';
 import { Env } from './env';
 import { Effects, type Corpse } from './fx';
 import { Batch, G, S, lin, wx, wz, type Inst, type Rig } from './kit';
@@ -124,7 +124,7 @@ export class Renderer {
       ['cage', PM.cageModel(), 16], ['bus', PM.busModel(), 4], ['airdrop', PM.airdropModel(), 4], ['chute', PM.chuteModel(), 4], ['barrier', PM.barrierModel(), 30],
       ['median', PM.medianModel(), 60], ['fence', PM.fenceModel(), 24], ['spikes', PM.spikesModel(), 24], ['fire', PM.campfireModel(), 16],
       ['p_medkit', PM.medkitModel(), 12], ['p_ammo', PM.ammoPickModel(), 12], ['p_power', PM.powerModel(), 16], ['coin', PM.coinModel(), 260, false],
-      ['chunk', PM.chunkModel(), 280], ['ball', PM.ballModel(), 40, false], ['rocket', PM.rocketModel(), 40], ['finish', PM.finishModel(), 1],
+      ['chunk', PM.chunkModel(), 280], ['ball', PM.ballModel(), 40, false], ['rocket', PM.rocketModel(), 40], ['vine', PM.vineModel(), 160], ['finish', PM.finishModel(), 1],
     ];
     for (const [id, g, cap, shadow] of P) this.add(id, g, cap, undefined, shadow ?? true);
     for (let v = 0; v < 4; v++) this.add('car' + v, PM.carModel(v), 40);
@@ -561,6 +561,22 @@ export class Renderer {
       g.put(Shape.Target, Mode.Ground, x, 0.09, z, r, r, 0, c, 0.95, true, 1.3);
       g.put(Shape.Ring, Mode.Ground, x, 0.1, z, r * k, r * k, 0, c, 0.9, true, 1.4);
     }
+    if (b && !b.dead && b.lanes && (b.state === 'vines' || b.state === 'lash')) {
+      const z0 = wz(b.y + b.r), z1 = wz(w.camBottom), len = z1 - z0, k = clamp(b.t / VINE_WARN, 0, 1);
+      for (const i of b.lanes) {
+        const x = wx(vineX(i));
+        if (b.state === 'vines') {
+          g.put(Shape.Box, Mode.GroundStreak, x, 0.07, (z0 + z1) / 2, (VINE_LANE - 6) * S, 1, 0, lin('#ff2a30'), 0.22 + k * 0.25, true, 1, 0, 0, len);
+          for (let z = z0 + 1.5; z < z1; z += 3) g.put(Shape.Dot, Mode.Ground, x + Math.sin(z * 3) * 0.5, 0.09, z, 1.3 * k, 1.3 * k, 0, lin('#3a2a1a'), 0.7);
+        } else {
+          // the strike runs from the flower towards the camera, then the vines sink back
+          for (let z = z0 + 1; z < z1; z += 2) {
+            const up = clamp(b.t / 0.12 - (z - z0) / len * 0.6, 0, 1) * clamp((0.55 - b.t) / 0.2, 0, 1);
+            if (up > 0) this.b.vine.put(x + Math.sin(z * 1.7 + i) * 0.35, 0, z, Math.sin(z + i) * 0.4, [1.25, 1.35 * up, 1.1]);
+          }
+        }
+      }
+    }
     for (const v of w.waves) {
       if (v.dead) continue;
       if (v.kind === 'shock') {
@@ -575,14 +591,14 @@ export class Renderer {
         wall(L, l); wall(r, R);
         g.put(Shape.Glow, Mode.Ground, (l + r) / 2, 0.08, z, (r - l) * 1.3, 6, 0, lin('#63e6be'), 0.7, true);
       } else {
-        const cold = b?.kind === 'wendigo';
+        const cold = b?.kind === 'wendigo', pollen = b?.kind === 'sundew';
         const n = 72, a0 = v.gap + v.gapW, span = Math.PI * 2 - v.gapW * 2, R = v.r * S;
         for (let i = 0; i < n; i++) {
           const a = a0 + span * (i + 0.5) / n, len = R * span / n * 1.15;
           const x = wx(v.x) + Math.cos(a) * R, z = wz(v.y) + Math.sin(a) * R;
           if (Math.abs(x) > 34 || z > wz(w.camBottom) + 6) continue;
-          g.put(Shape.Box, Mode.GroundStreak, x, 0.1, z, 0.7, 1, 0, lin(cold ? '#2aa8ff' : '#ff7ae2'), 0.95, true, 1.5, -Math.sin(a) * len, 0, Math.cos(a) * len);
-          this.air.put(Shape.Streak, Mode.Streak, x, 0.9, z, Math.max(0.6, len * 1.4), 1, 0, lin(cold ? '#1e8cff' : '#ff4fd8'), 0.5, true, 1.2, 0, -1.9, 0);
+          g.put(Shape.Box, Mode.GroundStreak, x, 0.1, z, 0.7, 1, 0, lin(cold ? '#2aa8ff' : pollen ? '#ffc21e' : '#ff7ae2'), 0.95, true, 1.5, -Math.sin(a) * len, 0, Math.cos(a) * len);
+          this.air.put(Shape.Streak, Mode.Streak, x, 0.9, z, Math.max(0.6, len * 1.4), 1, 0, lin(cold ? '#1e8cff' : pollen ? '#e89a10' : '#ff4fd8'), 0.5, true, 1.2, 0, -1.9, 0);
         }
       }
     }

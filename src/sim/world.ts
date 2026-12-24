@@ -116,6 +116,10 @@ export interface Boss {
   combo?: number;
   /** underground: cannot be targeted or damaged */
   hidden?: boolean;
+  /** road lanes hit by the current vine strike (sundew) */
+  lanes?: number[];
+  /** first of the two clean lanes in that strike */
+  gap?: number;
   alpha: number;
   dead: boolean;
   entered: boolean;

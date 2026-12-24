@@ -3,7 +3,7 @@ import type { BossKind, ZombieType } from './enemies';
 import type { PropKind } from './props';
 import type { WeaponId } from './weapons';
 
-export type BiomeId = 'suburbs' | 'highway' | 'neon' | 'fort' | 'snow' | 'port' | 'desert';
+export type BiomeId = 'suburbs' | 'highway' | 'neon' | 'fort' | 'snow' | 'port' | 'desert' | 'jungle';
 
 export interface ChapterDef {
   id: number;
@@ -35,8 +35,12 @@ export const CHAPTERS: ChapterDef[] = [
       text: 'Левиафан уходит под воду, и причал наконец затихает. Отряд поднимается по трапу, кто-то смеётся впервые за много недель. Берег тает в дымке. Где-то там, за горизонтом, есть острова, куда эпидемия не добралась.' } },
   { id: 6, name: 'Мёртвые пески', biome: 'desert', subtitle: 'Глава 7', color: '#f0b04a',
     story: 'Шторм выбросил корабль на пустынный берег. Радио ловит новый голос: в оазисе за дюнами есть вода и живые люди. Идти придётся через пески, а под ними что-то движется.',
-    outro: { id: 101, label: 'Финал', title: 'Оазис',
+    outro: { id: 101, label: 'Эпилог', title: 'Оазис',
       text: 'Червь затих, и пустыня впервые молчит. За последней дюной зеленеют пальмы, у колодца горят костры. Навстречу отряду выходят люди, живые. Сегодня никто никуда не идёт.' } },
+  { id: 7, name: 'Зелёный ад', biome: 'jungle', subtitle: 'Глава 8', color: '#4fc96a',
+    story: 'В оазисе нашёлся врач с картой. За пустыней, в джунглях, стоит лаборатория, где работали над вакциной. Дожди там не кончаются, тропы заросли, а растения научились охотиться.',
+    outro: { id: 102, label: 'Финал', title: 'Вакцина',
+      text: 'Цветок увял, и лианы отпустили двери лаборатории. В холодильнике на аварийном питании стоят ампулы. Врач долго смотрит на свет через стекло и кивает: она работает. Теперь отряду есть что нести людям.' } },
 ];
 
 export type ForkSide = 'survivors' | 'weapon' | 'horde' | 'traps' | 'power' | 'medkit' | 'mystery';
@@ -405,6 +409,65 @@ export const LEVELS: LevelDef[] = [
     obstacles: { kinds: ['car', 'fence'], density: 0.5 },
     weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
     events: [{ type: 'horde', at: 0.5, size: 52 }],
+  },
+
+  // ───────── Chapter 8: Green Hell ─────────
+  {
+    id: '8-1', chapter: 7, index: 28, name: 'Заросшая тропа', desc: 'Ливень и густая зелень. Плевуны здесь повсюду, не стой на месте.',
+    length: 9600, seed: 801, speed: 106,
+    spawns: { walker: [2.2, 3.4], runner: [0.7, 1.2], spitter: [0.12, 0.22], bloater: [0.1, 0.2], brute: [0.07, 0.15] },
+    objects: O(0.46, 0.5),
+    obstacles: { kinds: ['fence', 'barrier', 'spikes'], density: 0.6 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'horde', at: 0.2, size: 58 },
+      { type: 'fork', at: 0.34, len: 1000, left: ['survivors', 'traps', 'horde'], right: ['weapon', 'medkit', 'horde'] },
+      { type: 'flank', at: 0.6, count: 20, zt: 'runner' },
+      { type: 'bus', at: 0.72 },
+      { type: 'horde', at: 0.91, size: 72, mix: [['walker', 5], ['runner', 2], ['spitter', 0.3]] },
+    ],
+  },
+  {
+    id: '8-2', chapter: 7, index: 29, name: 'Гнилые мосты', desc: 'Река разлилась, три моста подряд. Ползуны лезут с обоих берегов.',
+    length: 10200, seed: 802, speed: 106,
+    spawns: { walker: [2.2, 3.4], runner: [0.7, 1.2], crawler: [0.3, 0.7], bloater: [0.1, 0.2], spitter: [0.07, 0.15], screamer: [0.04, 0.09] },
+    objects: O(0.46, 0.5),
+    obstacles: { kinds: ['fence', 'barrier'], density: 0.5 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'narrow', at: 0.12, len: 1300, width: 310 },
+      { type: 'flank', at: 0.3, count: 24, zt: 'crawler' },
+      { type: 'narrow', at: 0.4, len: 1400, width: 290 },
+      { type: 'airdrop', at: 0.6, weapon: 'minigun' },
+      { type: 'narrow', at: 0.7, len: 1400, width: 280 },
+      { type: 'horde', at: 0.92, size: 76 },
+    ],
+  },
+  {
+    id: '8-3', chapter: 7, index: 30, name: 'Лаборатория', desc: 'Охрана комплекса давно мертва, но броня на ней цела. Береги тяжёлое оружие для омоновцев.',
+    length: 10800, seed: 803, speed: 108,
+    spawns: { walker: [2.3, 3.6], runner: [0.8, 1.3], riot: [0.2, 0.4], brute: [0.09, 0.19], bloater: [0.1, 0.2], spitter: [0.08, 0.16], screamer: [0.05, 0.1] },
+    objects: O(0.48, 0.5),
+    obstacles: { kinds: ['barrier', 'car', 'fire', 'spikes'], density: 0.65 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'minefield', at: 0.12, rows: 6 },
+      { type: 'horde', at: 0.28, size: 64, mix: [['walker', 4], ['riot', 1.2]] },
+      { type: 'airdrop', at: 0.38, weapon: 'railgun' },
+      { type: 'gauntlet', at: 0.48, rows: 5 },
+      { type: 'bus', at: 0.65 },
+      { type: 'flank', at: 0.78, count: 22, zt: 'runner' },
+      { type: 'horde', at: 0.92, size: 82, mix: [['walker', 4], ['runner', 2], ['brute', 0.25], ['riot', 0.9]] },
+    ],
+  },
+  {
+    id: '8-4', chapter: 7, index: 31, name: 'Сердце джунглей', desc: 'Росянка бьёт лианами по отмеченным полосам. Ищи чистую, а в ярости сразу готовься ко второму удару.',
+    length: 4900, seed: 804, speed: 106, boss: 'sundew',
+    spawns: { walker: [2.0, 2.8], runner: [0.6, 0.9], spitter: [0.05, 0.1], bloater: [0.06, 0.12] },
+    objects: O(0.5, 0.55, { power: 0.3 }),
+    obstacles: { kinds: ['fence', 'barrier'], density: 0.5 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'horde', at: 0.5, size: 54 }],
   },
 ];
 

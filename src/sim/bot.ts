@@ -1,5 +1,5 @@
 import { clamp } from '../core/util';
-import { ERUPT_R } from './boss';
+import { ERUPT_R, VINE_LANE, vineX } from './boss';
 import { VIEW_W, World } from './world';
 
 /**
@@ -45,6 +45,7 @@ export function botControl(w: World, skill = 1) {
     if (b && !b.dead) {
       if (b.state === 'aim' || b.state === 'charge') { if (Math.abs(b.aimX - cx) < b.r + 40) s -= 200; }
       else if (b.state === 'hunt' || b.state === 'erupt') { if (Math.abs(b.aimX - cx) < ERUPT_R + 30) s -= 200; }
+      else if (b.state === 'vines') { for (const i of b.lanes ?? []) if (Math.abs(vineX(i) - cx) < VINE_LANE / 2 + 30) s -= 100; }
       else if (Math.abs(b.x - cx) < b.r) s += 5;
     }
     if (s > bestS) { bestS = s; bestX = cx; }

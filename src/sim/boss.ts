@@ -42,6 +42,7 @@ export function updateBoss(w: World, dt: number) {
     case 'wendigo': wendigo(w, b, dt, lx, top, fast); break;
     case 'leviathan': leviathan(w, b, dt, top, fast); break;
     case 'worm': worm(w, b, dt, lx, top, fast); break;
+    case 'sundew': sundew(w, b, dt, lx, top, fast); break;
   }
 
   // body contact
@@ -415,6 +416,65 @@ function worm(w: World, b: Boss, dt: number, lx: number, top: number, fast: numb
         for (let i = 0; i < (b.phase === 2 ? 14 : 10); i++) w.spawnZombie('crawler', b.x + (w.rng.next() - 0.5) * 220, b.y + b.r + w.rng.next() * 50);
         w.emit('scream', b.x, b.y, 400);
         w.sound('scream');
+        next(b, 'idle');
+      }
+      break;
+  }
+}
+
+const VINE_LANES = 6;
+export const VINE_LANE = (ROAD_R - ROAD_L) / VINE_LANES;
+export const vineX = (i: number) => ROAD_L + VINE_LANE * (i + 0.5);
+/** seconds between the lane marks and the strike */
+export const VINE_WARN = 1.1;
+
+/** whips vines along marked lanes (twice in a row when enraged), spreads pollen rings and drops pods with crawlers */
+function sundew(w: World, b: Boss, dt: number, lx: number, top: number, fast: number) {
+  b.x = VIEW_W / 2 + Math.sin(b.anim * 0.35) * 60;
+  b.y = approach(b.y, top + 215, 90 * dt);
+  // two neighbouring lanes stay clean; the gap never repeats and moves at most two lanes, so it can be reached in time
+  const mark = (prev?: number) => {
+    const all = Array.from({ length: VINE_LANES - 1 }, (_, i) => i);
+    const gap = w.rng.pick(prev === undefined ? all : all.filter(i => i !== prev && Math.abs(i - prev) <= 2));
+    b.gap = gap;
+    b.lanes = Array.from({ length: VINE_LANES }, (_, i) => i).filter(i => i !== gap && i !== gap + 1);
+    next(b, 'vines');
+    w.sound('alarm');
+  };
+  switch (b.state) {
+    case 'idle':
+      if (b.t > 1.7 * fast) {
+        // vines alternate with the other attacks
+        const act = ['vines', 'pollen', 'vines', 'pods'][b.cycle++ % 4];
+        if (act === 'vines') { b.combo = b.phase === 2 ? 2 : 1; mark(); } else next(b, act);
+      }
+      break;
+    case 'vines':
+      if (b.t > VINE_WARN) {
+        for (const m of [...w.squad]) if (b.lanes!.some(i => Math.abs(vineX(i) - m.x) < VINE_LANE / 2 - 3)) w.hurtMember(m, 40);
+        for (const i of b.lanes!) for (let k = 0; k < 4; k++) w.emit('dust', vineX(i), w.squadY + 60 - k * 130);
+        w.emit('shake', 0, 0, 10);
+        w.sound('slam');
+        next(b, 'lash');
+      }
+      break;
+    case 'lash':
+      if (b.t > 0.55) {
+        b.combo = (b.combo ?? 1) - 1;
+        if (b.combo) mark(b.gap); else next(b, 'idle');
+      }
+      break;
+    case 'pollen': {
+      const count = b.phase === 2 ? 2 : 1, every = 0.85;
+      const before = Math.floor((b.t - dt) / every), now = Math.floor(b.t / every);
+      if (now > before && now <= count) ringWave(w, b, lx, 28);
+      if (b.t > every * count + 0.3) next(b, 'idle');
+      break;
+    }
+    case 'pods':
+      if (b.t > 0.4) {
+        for (let i = 0; i < (b.phase === 2 ? 5 : 4); i++) w.shots.push({ kind: 'egg', sx: b.x, sy: b.y, tx: lerp(90, VIEW_W - 90, w.rng.next()), ty: top + 400 + w.rng.next() * 150, t: 0, dur: 1, dead: false });
+        w.sound('spit');
         next(b, 'idle');
       }
       break;

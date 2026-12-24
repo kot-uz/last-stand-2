@@ -46,6 +46,10 @@ export const BIOMES: Record<BiomeId, Biome> = {
     id: 'desert', sky: '#3f93d0', horizon: '#f3dcae', hemiSky: '#dcebf5', hemiGround: '#c09a62', hemi: 1.5, sun: '#fff0c8', sunI: 3.3, sunDir: [-0.4, 0.95, 0.3],
     rim: '#8a6a3c', fogNear: 76, fogFar: 138, rough: 0.95, exposure: 0.95, bloom: 0.24, water: '#b98544', rail: '#8a5a34', dust: true,
   },
+  jungle: {
+    id: 'jungle', sky: '#5f8f86', horizon: '#a9c8a8', hemiSky: '#cfe8d6', hemiGround: '#4f6a3c', hemi: 1.7, sun: '#f4ffd0', sunI: 2.1, sunDir: [0.35, 0.95, 0.35],
+    rim: '#4a6a3e', fogNear: 58, fogFar: 114, rough: 0.6, exposure: 1.02, bloom: 0.3, water: '#4a7a4c', rail: '#7a5a38', rain: true,
+  },
 };
 
 const HALF_ROAD = (ROAD_R - ROAD_L) / 2 * S;
@@ -95,7 +99,7 @@ function cracks(g: CanvasRenderingContext2D, n: number, rng: Rng, count: number,
 
 function roadTexture(id: BiomeId) {
   return tex(1024, (g, n, rng) => {
-    const base = { suburbs: '#777b86', highway: '#686c76', neon: '#3a3848', fort: '#a5a29c', snow: '#8b96a5', port: '#85878a', desert: '#a08c74' }[id];
+    const base = { suburbs: '#777b86', highway: '#686c76', neon: '#3a3848', fort: '#a5a29c', snow: '#8b96a5', port: '#85878a', desert: '#a08c74', jungle: '#7d6a50' }[id];
     g.fillStyle = base; g.fillRect(0, 0, n, n);
     blot(g, n, rng, ['#000000', '#ffffff'], 40, 60, 190, 0.05);
     const px = n / (HALF_ROAD * 2);
@@ -120,6 +124,12 @@ function roadTexture(id: BiomeId) {
         // packed snow between the wheel tracks and drifts along the borders
         g.globalAlpha = 1; blot(g, n, rng, ['#e8f0f8'], 46, 40, 130, 0.42);
         for (const x of [0, n]) { const gr = g.createLinearGradient(x, 0, x ? n - 150 : 150, 0); gr.addColorStop(0, '#eef4fa'); gr.addColorStop(1, '#eef4fa00'); g.fillStyle = gr; g.fillRect(x ? n - 150 : 0, 0, 150, n); }
+      }
+      if (id === 'jungle') {
+        // dirt track: wheel ruts, puddles and grass creeping in from the sides
+        g.globalAlpha = 1; blot(g, n, rng, ['#5f4e38', '#93805f'], 60, 30, 110, 0.4);
+        blot(g, n, rng, ['#5f8a3c'], 26, 30, 80, 0.35);
+        for (const x of [0, n]) { const gr = g.createLinearGradient(x, 0, x ? n - 150 : 150, 0); gr.addColorStop(0, '#4f8038'); gr.addColorStop(1, '#4f803800'); g.fillStyle = gr; g.fillRect(x ? n - 150 : 0, 0, 150, n); }
       }
       if (id === 'desert') {
         dash(n / 2, '#f0e2bd', 0.24);
@@ -148,7 +158,7 @@ function sideTexture(id: BiomeId) {
       suburbs: ['#7fb250', ['#92c45c', '#6b9e43', '#a3cf68']], highway: ['#8d9672', ['#9ea680', '#788262', '#a89f7c']],
       neon: ['#2f2c3c', ['#3a3649', '#26242f']], fort: ['#a89880', ['#b8a88e', '#93836c', '#a08f74']],
       snow: ['#dfe8f1', ['#eef4fa', '#c9d6e4', '#f6f9fc']], port: ['#97968f', ['#a5a49b', '#86867f', '#8e9a98']],
-      desert: ['#dcb472', ['#e8c484', '#cda360', '#efd094']],
+      desert: ['#dcb472', ['#e8c484', '#cda360', '#efd094']], jungle: ['#4c7d37', ['#5c9442', '#3d6a2d', '#6aa44c']],
     } as Record<BiomeId, [string, string[]]>)[id];
     g.fillStyle = base; g.fillRect(0, 0, n, n);
     blot(g, n, rng, cols, 90, 20, 90, 0.5);
@@ -232,6 +242,14 @@ function layout(id: BiomeId, band: number): Item[] {
         if (rng.chance(0.4)) put('dune', rng.range(22, 50), 4, rng.next() * 0.6, rng.range(0.8, 1.6));
         if (rng.chance(0.12)) put('mesa', rng.range(34, 52), 4, rng.next() * 6, rng.range(0.9, 1.5));
         break;
+      case 'jungle':
+        near([['fern', 5], ['bigleaf', 3], ['mossrock', 2], ['crates', 0.6]], 0.85);
+        if (rng.chance(0.09)) put('ruin', rng.range(9, 12), 4, rng.range(-0.3, 0.3));
+        else put(rng.weighted([['palm0', 3], ['palm1', 2], ['jtree', 2]]), rng.range(7, 13), rng.range(0, 8), rng.next() * 6, rng.range(0.9, 1.2));
+        for (let i = 0; i < 4; i++) put(rng.weighted([['palm0', 2], ['palm1', 2], ['jtree', 5]]), rng.range(16, 46), rng.range(0, 8), rng.next() * 6, rng.range(1.1, 1.7));
+        for (let i = 0; i < 2; i++) put(rng.pick(['fern', 'bigleaf']), rng.range(5, 14), rng.range(0, 8), rng.next() * 6, rng.range(1, 1.6));
+        for (let i = 0; i < 5; i++) put('grass', rng.range(1.8, 10), rng.range(0, 8), rng.next() * 6, rng.range(1, 1.9));
+        break;
     }
   }
   return out;
@@ -245,6 +263,7 @@ const USED: Record<BiomeId, string[]> = {
   snow: ['drift', 'snowrock', 'snowpine0', 'snowpine1', 'pole', 'cabin', 'dead', 'snowhill', 'edge_snow'],
   port: ['bollard', 'crates', 'tire', 'cone', 'lamp', 'crane', 'stack0', 'stack1', 'truck', 'boat', 'edge_port'],
   desert: ['cactus0', 'cactus1', 'sandrock', 'bones', 'ribs', 'dune', 'mesa', 'tire', 'pole', 'truck', 'car1', 'car3', 'dead', 'edge_desert'],
+  jungle: ['fern', 'bigleaf', 'mossrock', 'crates', 'ruin', 'palm0', 'palm1', 'jtree', 'grass', 'edge_jungle'],
 };
 const TOWER_COL = ['#ff4fd8', '#38d6ff', '#ffb627', '#6dff7a'];
 
@@ -370,7 +389,7 @@ export class Env {
     u.uTop.value.set(B.sky); u.uHor.value.set(B.horizon); u.uSun.value.set(B.sun); u.uDir.value.set(...B.sunDir); u.uNight.value = B.night ? 1 : 0;
     this.water.material.uniforms.uC.value.set(B.water);
     this.water.material.uniforms.uFog.value.set(B.horizon);
-    for (const b of this.bank) (b.material as THREE.MeshLambertMaterial).color.set({ suburbs: '#8a6b48', highway: '#75705f', neon: '#2a2636', fort: '#7d5c40', snow: '#8b95a3', port: '#6f7472', desert: '#b08850' }[id]);
+    for (const b of this.bank) (b.material as THREE.MeshLambertMaterial).color.set({ suburbs: '#8a6b48', highway: '#75705f', neon: '#2a2636', fort: '#7d5c40', snow: '#8b95a3', port: '#6f7472', desert: '#b08850', jungle: '#5a4a30' }[id]);
     for (const d of USED[id]) this.batch(d);
   }
 
@@ -429,7 +448,7 @@ export class Env {
         if (this.bands.size > 60) this.bands.delete(this.bands.keys().next().value!);
       }
       for (const d of list) {
-        const big = d.id.startsWith('tower') || d.id.startsWith('house') || d.id.startsWith('stack') || d.id === 'cabin' || d.id === 'crane' || d.id === 'wall';
+        const big = d.id.startsWith('tower') || d.id.startsWith('house') || d.id.startsWith('stack') || d.id === 'cabin' || d.id === 'crane' || d.id === 'ruin' || d.id === 'wall';
         if (this.inRiver(w, d.z, big ? 5 : 2)) continue;
         if (low && (d.id === 'grass' || Math.abs(d.x) > 36)) continue;
         this.batch(d.id).put(d.x, d.id === 'hill' ? 0 : 0, d.z, d.ry, d.s, d.id === 'heli' ? { phase: 0.4 } : undefined);

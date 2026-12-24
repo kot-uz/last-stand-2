@@ -194,6 +194,32 @@ export function bossPuppet(kind: BossKind): Puppet {
       }
       break;
     }
+    case 'sundew': {
+      const stem = '#3f7d3a', petal = '#d8416f', lip = '#8fcf4a';
+      const root = new Builder();
+      root.limb([0, 0, 0], [0, 2.4, 0], 0.62, stem).add(sph(1.1, 12), sh(stem, -0.12), { p: [0, 0.3, 0], s: [1.2, 0.6, 1.2] });
+      for (let i = 0; i < 9; i++) { const a = i * 0.7; root.limb([Math.cos(a) * 0.6, 0.5, Math.sin(a) * 0.6], [Math.cos(a) * 2.1, 0, Math.sin(a) * 2.1], 0.2, sh(stem, -0.2)); }
+      P.joint('stem', root, [0, 0, 0]);
+      for (let i = 0; i < 6; i++) P.joint('leaf' + i, new Builder().add(sph(1, 10), i % 2 ? '#4fa046' : '#3b8a3c', { p: [0, 0.1, 1.7], s: [0.62, 0.12, 1.6] }).limb([0, 0.12, 0.3], [0, 0.24, 3.0], 0.07, lip), [0, 0.9, 0]);
+      for (const i of [1, 3, 5]) P.j['leaf' + i].position.y = 1.3;
+      const head = new Builder();
+      for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; head.add(sph(1, 10), i % 2 ? petal : sh(petal, 0.14), { p: [Math.cos(a) * 1.75, Math.sin(a) * 1.55, -0.35], s: [0.95, 0.5, 0.16], r: [0, 0, a] }); }
+      head.add(sph(1.2, 14), stem, { p: [0, 0, -0.35], s: [1.1, 1, 0.7] });
+      P.joint('head', head, [0, 3.4, 0.2]);
+      // two trap halves hinged at the back of the head
+      for (const s of [-1, 1]) {
+        const jaw = new Builder().add(sph(1.3, 16), lip, { p: [0, s * 0.28, 1.0], s: [1.15, 0.42, 1] }).add(sph(1.15, 14), '#a01f4c', { p: [0, s * 0.1, 1.05], s: [1.1, 0.3, 0.98] });
+        for (let i = 0; i < 9; i++) { const a = -0.25 + i * (Math.PI + 0.5) / 8; jaw.add(cone(0.11, 0.8, 5), '#f6ffd8', { p: [Math.cos(a) * 1.42, -s * 0.12, 1.0 + Math.sin(a) * 1.25], r: [s > 0 ? Math.PI : 0, 0, 0] }); }
+        for (let i = 0; i < 5; i++) jaw.add(sph(0.13, 7), '#ffd84a', { p: [(i - 2) * 0.45, s * (0.78 - Math.abs(i - 2) * 0.07), 1.2 + (i % 2) * 0.35], em: 1.8 });
+        P.joint(s > 0 ? 'jawU' : 'jawL', jaw, [0, 0, 0.1], 'head');
+      }
+      for (const s of [-1, 1]) {
+        const v = new Builder().limb([0, 0, 0], [s * 1.3, 1.5, 0.2], 0.26, stem).limb([s * 1.3, 1.5, 0.2], [s * 2.3, 1.1, 0.9], 0.2, sh(stem, 0.1)).limb([s * 2.3, 1.1, 0.9], [s * 2.5, 0.1, 1.6], 0.13, sh(stem, 0.2));
+        for (let k = 0; k < 4; k++) v.add(sph(0.17, 7), '#ff5f9a', { p: [s * (0.8 + k * 0.5), 1.2 + (k < 2 ? 0.35 : -0.05) * k, 0.25 + k * 0.28], em: 0.9 });
+        P.joint(s < 0 ? 'vL' : 'vR', v, [s * 0.5, 1.5, 0]);
+      }
+      break;
+    }
   }
   void dome;
   return P;
@@ -282,6 +308,17 @@ export function poseBoss(P: Puppet, b: Boss, dead = 0) {
       for (let i = 0; i < 5; i++) J['s' + i].rotation.set(st === 'erupt' ? -0.04 : 0.09 * (i - 1.2) - rear * 0.16, 0, Math.sin(t * 1.9 - i * 0.7) * 0.1);
       J.head.rotation.set(st === 'erupt' ? -0.7 : 0.1 - rear * 0.3, Math.sin(t * 1.1) * 0.15, 0);
       for (let i = 0; i < 4; i++) J['m' + i].rotation.set(0.35 - open * 0.75 + Math.sin(t * 5 + i) * 0.08, 0, i * HALF + HALF / 2 - HALF);
+      break;
+    }
+    case 'sundew': {
+      const st = b.state, wind = st === 'vines' ? Math.min(1, b.t / 0.8) : 0, hit = st === 'lash' ? 1 - Math.min(1, b.t / 0.5) : 0;
+      const open = st === 'pollen' || st === 'pods' ? 0.75 : 0.32 + Math.sin(t * 2.3) * 0.1;
+      J.head.position.y = rest(J.head) + Math.sin(t * 1.7) * 0.14 + wind * 0.3;
+      J.head.rotation.set(-0.42 - wind * 0.25 + hit * 0.6, Math.sin(t * 0.8) * 0.2, Math.sin(t * 1.2) * 0.07);
+      J.jawU.rotation.x = -open; J.jawL.rotation.x = open * 0.8;
+      for (let i = 0; i < 6; i++) J['leaf' + i].rotation.set(-0.22 + Math.sin(t * 1.8 + i) * 0.06, i * Math.PI / 3 + 0.5, 0, 'YXZ');
+      J.vL.rotation.set(hit * 1.1, 0, Math.sin(t * 2) * 0.12 - wind * 0.7);
+      J.vR.rotation.set(hit * 1.1, 0, -Math.sin(t * 2 + 1) * 0.12 + wind * 0.7);
       break;
     }
   }

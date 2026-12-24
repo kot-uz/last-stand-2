@@ -213,6 +213,13 @@ export function campfireModel() {
   return b.build();
 }
 
+/** one thorny arch of the sundew's vine, 2 units along z */
+export function vineModel() {
+  const b = new Builder(), C = '#3f8a3a';
+  b.limb([0, -0.2, -1.1], [0.15, 1.15, -0.4], 0.27, C).limb([0.15, 1.15, -0.4], [-0.1, 1.2, 0.35], 0.25, sh(C, 0.08)).limb([-0.1, 1.2, 0.35], [0, -0.2, 1.1], 0.22, C);
+  for (const [x, y, z, r] of [[0.15, 1.55, -0.4, 0], [-0.3, 1.45, 0.3, 0.7], [0.4, 0.75, -0.65, -1.1], [-0.35, 0.6, 0.8, 1.1]]) b.add(cone(0.13, 0.6, 5), '#d94f6a', { p: [x, y, z], r: [0, 0, r] });
+  return b.build();
+}
 /** end-of-level shelter gate */
 export function finishModel() {
   const b = new Builder();
