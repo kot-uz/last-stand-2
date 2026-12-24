@@ -31,7 +31,12 @@ export let save: SaveData = load();
 function load(): SaveData {
   try {
     const raw = globalThis.localStorage?.getItem(KEY);
-    if (raw) return { ...fresh(), ...JSON.parse(raw) };
+    if (raw) {
+      const s: SaveData = { ...fresh(), ...JSON.parse(raw) };
+      // levels added after the player had beaten the last one: open the next
+      if (s.unlocked < LEVELS.length - 1 && s.stars[LEVELS[s.unlocked].id]) s.unlocked++;
+      return s;
+    }
   } catch { /* storage unavailable */ }
   return fresh();
 }

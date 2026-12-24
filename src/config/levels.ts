@@ -3,7 +3,7 @@ import type { BossKind, ZombieType } from './enemies';
 import type { PropKind } from './props';
 import type { WeaponId } from './weapons';
 
-export type BiomeId = 'suburbs' | 'highway' | 'neon' | 'fort';
+export type BiomeId = 'suburbs' | 'highway' | 'neon' | 'fort' | 'snow' | 'port';
 
 export interface ChapterDef {
   id: number;
@@ -12,6 +12,8 @@ export interface ChapterDef {
   subtitle: string;
   story: string;
   color: string;
+  /** story card shown once after the chapter boss; id marks it as seen in the save */
+  outro?: { id: number; label: string; title: string; text: string };
 }
 
 export const CHAPTERS: ChapterDef[] = [
@@ -22,7 +24,15 @@ export const CHAPTERS: ChapterDef[] = [
   { id: 2, name: 'Неоновый район', biome: 'neon', subtitle: 'Глава 3', color: '#ff4fd8',
     story: 'Электричество в центре почти не работает. Вывески мигают в темноте, и в каждой подворотне кто-то кричит. Держитесь вместе.' },
   { id: 3, name: 'Форт-Хейвен', biome: 'fort', subtitle: 'Глава 4', color: '#ff8c42',
-    story: 'Мы дошли. Ворота базы распахнуты, сирены молчат. «Ковчег» пал. Остался последний шанс — эвакуационная площадка на крыше штаба.' },
+    story: 'Мы дошли. Ворота базы распахнуты, сирены молчат. «Ковчег» пал. Остался последний шанс — эвакуационная площадка на крыше штаба.',
+    outro: { id: 99, label: 'Эпилог', title: 'Вертолёт взлетает',
+      text: 'Колосс пал. Над крышей штаба гремят винты — пилот всё-таки прилетел. Отряд, прошедший сотню миль ада, поднимается на борт. Внизу остаётся мёртвый город. Впереди — рассвет.' } },
+  { id: 4, name: 'Ледяной перевал', biome: 'snow', subtitle: 'Глава 5', color: '#8fd8ff',
+    story: 'Рассвет застал нас над горами. Лёд сковал винты, и вертолёт рухнул на перевале. Рация ещё жива: в порту Надежды ждёт корабль. Осталось спуститься с гор, пока метель не замела дорогу.' },
+  { id: 5, name: 'Порт Надежды', biome: 'port', subtitle: 'Глава 6', color: '#3ddbc0',
+    story: 'Внизу блестит море. Корабль стоит у дальнего причала и ждёт до полудня. Между ним и нами доки, мост и всё, что выползло из воды.',
+    outro: { id: 100, label: 'Финал', title: 'Отдать швартовы',
+      text: 'Левиафан уходит под воду, и причал наконец затихает. Отряд поднимается по трапу, кто-то смеётся впервые за много недель. Берег тает в дымке. Где-то там, за горизонтом, есть острова, куда эпидемия не добралась.' } },
 ];
 
 export type ForkSide = 'survivors' | 'weapon' | 'horde' | 'traps' | 'power' | 'medkit' | 'mystery';
@@ -237,6 +247,109 @@ export const LEVELS: LevelDef[] = [
     obstacles: { kinds: ['car', 'barrier'], density: 0.5 },
     weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
     events: [{ type: 'horde', at: 0.5, size: 44 }],
+  },
+
+  // ───────── Chapter 5: Frozen Pass ─────────
+  {
+    id: '5-1', chapter: 4, index: 16, name: 'Жёсткая посадка', desc: 'Вертолёт упал в снегах, и грохот слышали все. Бегуны уже близко.',
+    length: 8800, seed: 501, speed: 104,
+    spawns: { walker: [1.8, 2.9], runner: [0.7, 1.2], riot: [0.08, 0.18], brute: [0.05, 0.12], spitter: [0.04, 0.1] },
+    objects: O(0.4, 0.45),
+    obstacles: { kinds: ['car', 'barrier', 'fence'], density: 0.6 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'flank', at: 0.2, count: 14, zt: 'runner' }, { type: 'bus', at: 0.36 }, { type: 'horde', at: 0.55, size: 54 }, { type: 'gauntlet', at: 0.67, rows: 4 }, { type: 'horde', at: 0.9, size: 60 }],
+  },
+  {
+    id: '5-2', chapter: 4, index: 17, name: 'Серпантин', desc: 'Два узких моста над пропастью. Большому отряду здесь тесно.',
+    length: 9200, seed: 502, speed: 104,
+    spawns: { walker: [1.9, 3.0], runner: [0.6, 1.0], brute: [0.06, 0.13], bloater: [0.1, 0.2], spitter: [0.05, 0.12], screamer: [0.03, 0.08] },
+    objects: O(0.4, 0.45),
+    obstacles: { kinds: ['barrier', 'fence', 'spikes'], density: 0.55 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'narrow', at: 0.2, len: 1500, width: 310 },
+      { type: 'horde', at: 0.45, size: 54 },
+      { type: 'narrow', at: 0.58, len: 1700, width: 290 },
+      { type: 'airdrop', at: 0.8, weapon: 'minigun' },
+      { type: 'horde', at: 0.91, size: 62, mix: [['walker', 5], ['runner', 2], ['bloater', 0.4]] },
+    ],
+  },
+  {
+    id: '5-3', chapter: 4, index: 18, name: 'Лыжная база', desc: 'На базе ещё есть живые. Бруты охраняют склон, готовь тяжёлое оружие.',
+    length: 9600, seed: 503, speed: 106,
+    spawns: { walker: [2.0, 3.1], runner: [0.6, 1.1], brute: [0.1, 0.2], riot: [0.1, 0.22], bloater: [0.08, 0.16], screamer: [0.04, 0.08] },
+    objects: O(0.42, 0.45, { barrel: 0.5 }),
+    obstacles: { kinds: ['fence', 'barrier', 'car', 'fire'], density: 0.65 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'barrels', at: 0.14 },
+      { type: 'fork', at: 0.28, len: 1000, left: ['survivors', 'survivors', 'horde'], right: ['weapon', 'power', 'traps'] },
+      { type: 'horde', at: 0.5, size: 56, mix: [['walker', 5], ['brute', 0.25], ['riot', 0.5]] },
+      { type: 'bus', at: 0.62 },
+      { type: 'flank', at: 0.76, count: 16, zt: 'runner' },
+      { type: 'horde', at: 0.91, size: 64 },
+    ],
+  },
+  {
+    id: '5-4', chapter: 4, index: 19, name: 'Вой в метели', desc: 'Вендиго бросается по красной полосе, а в ярости делает два рывка подряд. От воя спасает проём в кольце.',
+    length: 4500, seed: 504, speed: 104, boss: 'wendigo',
+    spawns: { walker: [1.8, 2.6], runner: [0.6, 0.9], riot: [0.1, 0.15], brute: [0.05, 0.08] },
+    objects: O(0.5, 0.55, { power: 0.25 }),
+    obstacles: { kinds: ['fence', 'barrier'], density: 0.5 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'horde', at: 0.5, size: 46 }],
+  },
+
+  // ───────── Chapter 6: Port Hope ─────────
+  {
+    id: '6-1', chapter: 5, index: 20, name: 'Доки', desc: 'Лабиринт из брошенных машин у складов. Ищи проходы заранее.',
+    length: 9200, seed: 601, speed: 106,
+    spawns: { walker: [2.0, 3.2], runner: [0.6, 1.1], riot: [0.12, 0.25], brute: [0.07, 0.15], spitter: [0.06, 0.12] },
+    objects: O(0.42, 0.45),
+    obstacles: { kinds: ['car', 'barrier', 'barrier'], density: 0.7 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'gauntlet', at: 0.2, rows: 5 }, { type: 'horde', at: 0.42, size: 60 }, { type: 'airdrop', at: 0.52, weapon: 'railgun' }, { type: 'gauntlet', at: 0.64, rows: 5 }, { type: 'horde', at: 0.91, size: 66, mix: [['walker', 4], ['runner', 1], ['riot', 0.8]] }],
+  },
+  {
+    id: '6-2', chapter: 5, index: 21, name: 'Разводной мост', desc: 'Самый длинный мост на пути к морю, а за ним заминированный берег.',
+    length: 9800, seed: 602, speed: 106,
+    spawns: { walker: [2.0, 3.2], runner: [0.7, 1.2], bloater: [0.12, 0.24], spitter: [0.08, 0.16], brute: [0.06, 0.14], screamer: [0.04, 0.09] },
+    objects: O(0.42, 0.45, { medkit: 0.12 }),
+    obstacles: { kinds: ['car', 'barrier', 'fire', 'spikes'], density: 0.6 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'fork', at: 0.13, len: 1000, left: ['power', 'survivors', 'horde'], right: ['weapon', 'medkit', 'traps'] },
+      { type: 'narrow', at: 0.33, len: 2400, width: 300 },
+      { type: 'minefield', at: 0.66, rows: 6 },
+      { type: 'flank', at: 0.8, count: 16, zt: 'runner' },
+      { type: 'horde', at: 0.92, size: 68 },
+    ],
+  },
+  {
+    id: '6-3', chapter: 5, index: 22, name: 'Последний причал', desc: 'Корабль даёт гудок. Весь мёртвый город идёт на звук вместе с вами.',
+    length: 10400, seed: 603, speed: 108,
+    spawns: { walker: [2.2, 3.4], runner: [0.7, 1.2], brute: [0.08, 0.17], riot: [0.12, 0.25], bloater: [0.1, 0.2], spitter: [0.06, 0.13], screamer: [0.04, 0.09] },
+    objects: O(0.45, 0.48),
+    obstacles: { kinds: ['car', 'barrier', 'fire', 'spikes'], density: 0.65 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'horde', at: 0.14, size: 54 },
+      { type: 'bus', at: 0.25 },
+      { type: 'minefield', at: 0.36, rows: 5 },
+      { type: 'horde', at: 0.52, size: 64 },
+      { type: 'fork', at: 0.62, len: 1000, left: ['survivors', 'traps', 'horde'], right: ['power', 'mystery', 'weapon'] },
+      { type: 'flank', at: 0.8, count: 18, zt: 'runner' },
+      { type: 'horde', at: 0.92, size: 74, mix: [['walker', 4], ['runner', 2], ['brute', 0.2], ['riot', 0.6]] },
+    ],
+  },
+  {
+    id: '6-4', chapter: 5, index: 23, name: 'Левиафан', desc: 'Он поднялся из воды и закрыл путь к кораблю. Ищи чистую полосу между кислотой и проём в ударной волне.',
+    length: 4700, seed: 604, speed: 106, boss: 'leviathan',
+    spawns: { walker: [2.0, 2.8], runner: [0.6, 0.9], riot: [0.1, 0.18], spitter: [0.04, 0.08] },
+    objects: O(0.5, 0.55, { power: 0.3 }),
+    obstacles: { kinds: ['car', 'barrier'], density: 0.5 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'horde', at: 0.5, size: 50 }],
   },
 ];
 

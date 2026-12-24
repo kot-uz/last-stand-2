@@ -162,7 +162,7 @@ export class App {
     const endlessOpen = save.unlocked >= 4;
     const s = h(`<div class="screen dim scroll">
       <div class="topbar"><button class="icon-btn" data-a="back">‹</button>
-        <span class="chip"><span class="star">★</span> ${totalStars()}/48</span>${coinsHtml(save.coins)}</div>
+        <span class="chip"><span class="star">★</span> ${totalStars()}/${LEVELS.length * 3}</span>${coinsHtml(save.coins)}</div>
       <div class="chapters">${chapters}
         <div class="panel endless ${endlessOpen ? '' : 'locked'}"><div><div class="h2">∞ Бесконечная дорога</div>
           <div class="muted" style="font-size:calc(var(--u)*13)">${endlessOpen ? `Рекорд: ${save.endlessBest} м` : 'Откроется после главы 1'}</div></div>
@@ -263,10 +263,11 @@ export class App {
     const res = finishLevel(w);
     this.hud.root.innerHTML = '';
     if (w.level.endless) return this.showEndless(res);
-    if (res.won && w.level.index === LEVELS.length - 1 && !save.seenStory.includes(99)) {
-      save.seenStory.push(99); persist();
-      const s = h(`<div class="screen story"><div class="chap" style="color:#ffb627">Эпилог</div><div class="name">Вертолёт взлетает</div>
-        <p>Колосс пал. Над крышей штаба гремят винты — пилот всё-таки прилетел. Отряд, прошедший сотню миль ада, поднимается на борт. Внизу остаётся мёртвый город. Впереди — рассвет.</p>
+    const outro = CHAPTERS[w.level.chapter].outro;
+    if (res.won && w.level.boss && outro && !save.seenStory.includes(outro.id)) {
+      save.seenStory.push(outro.id); persist();
+      const s = h(`<div class="screen story"><div class="chap" style="color:#ffb627">${outro.label}</div><div class="name">${outro.title}</div>
+        <p>${outro.text}</p>
         <button class="btn">Итоги</button></div>`);
       s.querySelector('button')!.addEventListener('click', () => this.showResult(res));
       this.show(s);

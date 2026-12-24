@@ -1,5 +1,5 @@
 import { approach, clamp, dist2, lerp } from '../core/util';
-import { MEMBER_R, VIEW_W, World, type Boss } from './world';
+import { MEMBER_R, ROAD_L, ROAD_R, VIEW_W, World, type Boss } from './world';
 
 /** Boss positions are expressed relative to the (stationary) camera during the fight. */
 export function updateBoss(w: World, dt: number) {
@@ -39,6 +39,8 @@ export function updateBoss(w: World, dt: number) {
     case 'brood': brood(w, b, dt, lx, top, fast); break;
     case 'siren': siren(w, b, dt, lx, top, fast); break;
     case 'colossus': colossus(w, b, dt, lx, top, fast); break;
+    case 'wendigo': wendigo(w, b, dt, lx, top, fast); break;
+    case 'leviathan': leviathan(w, b, dt, top, fast); break;
   }
 
   // body contact
@@ -139,6 +141,15 @@ function brood(w: World, b: Boss, dt: number, lx: number, top: number, fast: num
   }
 }
 
+/** expanding ring with a gap aimed at a random spot on the squad line, never where the leader currently is */
+function ringWave(w: World, b: Boss, lx: number, dmg: number) {
+  let gx = lerp(70, VIEW_W - 70, w.rng.next());
+  if (Math.abs(gx - lx) < 90) gx = lx < VIEW_W / 2 ? lx + 160 : lx - 160;
+  const gap = Math.atan2(w.squadY - b.y, gx - b.x);
+  w.waves.push({ kind: 'ring', x: b.x, y: b.y, r: b.r, speed: 250, gap, gapW: 0.24, dmg, hit: [], dead: false });
+  w.sound('ring');
+}
+
 const SIREN_X = [120, VIEW_W / 2, VIEW_W - 120];
 
 function siren(w: World, b: Boss, dt: number, lx: number, top: number, fast: number) {
@@ -168,12 +179,7 @@ function siren(w: World, b: Boss, dt: number, lx: number, top: number, fast: num
       const every = 0.75;
       const before = Math.floor((b.t - dt) / every), now = Math.floor(b.t / every);
       if (now > before && now <= count) {
-        // gap aimed at a random spot on the squad line, never where the leader currently is
-        let gx = lerp(70, VIEW_W - 70, w.rng.next());
-        if (Math.abs(gx - lx) < 90) gx = lx < VIEW_W / 2 ? lx + 160 : lx - 160;
-        const gap = Math.atan2(w.squadY - b.y, gx - b.x);
-        w.waves.push({ kind: 'ring', x: b.x, y: b.y, r: b.r, speed: 250, gap, gapW: 0.24, dmg: 26, hit: [], dead: false });
-        w.sound('ring');
+        ringWave(w, b, lx, 26);
       }
       if (b.t > every * count + 0.3) next(b, 'idle');
       break;
@@ -231,6 +237,109 @@ function colossus(w: World, b: Boss, dt: number, lx: number, top: number, fast: 
         w.spawnZombie('brute', VIEW_W - 90, top - 30);
         for (let i = 0; i < 6; i++) w.spawnZombie('walker', 80 + i * 76, top - 60);
         w.sound('bossroar');
+        next(b, 'idle');
+      }
+      break;
+  }
+}
+
+/** stands lower than the other bosses so that the antlers stay clear of the health bar */
+const WENDIGO_Y = 215;
+
+/** charges down a column (twice in a row when enraged), howls out rings and calls runner packs */
+function wendigo(w: World, b: Boss, dt: number, lx: number, top: number, fast: number) {
+  const aim = () => {
+    b.aimX = clamp(lx, 60, VIEW_W - 60);
+    next(b, 'aim');
+    w.sound('alarm');
+  };
+  switch (b.state) {
+    case 'idle':
+      b.x = approach(b.x, lx, 110 * dt);
+      b.y = approach(b.y, top + WENDIGO_Y + Math.sin(b.anim * 2) * 8, 90 * dt);
+      if (b.t > 1.7 * fast) {
+        const act = ['pack', 'aim', 'howl'][++b.cycle % 3];
+        if (act === 'aim') { b.combo = b.phase === 2 ? 2 : 1; aim(); } else next(b, act);
+      }
+      break;
+    case 'aim':
+      b.x = approach(b.x, b.aimX, 420 * dt);
+      if (b.t > 0.85) { next(b, 'charge'); w.sound('bossroar'); }
+      break;
+    case 'charge':
+      b.y += 1050 * dt;
+      if (w.fxRng.next() < 0.5) w.emit('dust', b.x, b.y - b.r);
+      for (const z of w.zombies) if (!z.dead && Math.abs(z.x - b.x) < b.r && Math.abs(z.y - b.y) < b.r) w.killZombie(z, false);
+      if (b.y > top + 1080) {
+        b.y = top - 120;
+        b.combo = (b.combo ?? 1) - 1;
+        next(b, 'return');
+      }
+      break;
+    case 'return':
+      b.y = approach(b.y, top + WENDIGO_Y, 420 * dt);
+      if (b.y >= top + WENDIGO_Y - 1) { if (b.combo) aim(); else next(b, 'idle'); }
+      break;
+    case 'howl': {
+      const count = b.phase === 2 ? 2 : 1, every = 0.85;
+      const before = Math.floor((b.t - dt) / every), now = Math.floor(b.t / every);
+      if (now > before && now <= count) ringWave(w, b, lx, 28);
+      if (b.t > every * count + 0.3) next(b, 'idle');
+      break;
+    }
+    case 'pack':
+      if (b.t > 0.5) {
+        w.emit('scream', b.x, b.y, 600);
+        w.sound('scream');
+        for (let i = 0; i < (b.phase === 2 ? 9 : 6); i++) w.spawnZombie('runner', 60 + w.rng.next() * (VIEW_W - 120), top - 30 - i * 24);
+        next(b, 'idle');
+      }
+      break;
+  }
+}
+
+const LANES = 7;
+
+/** floods the road with acid leaving a two-lane gap, slams shock waves and lays eggs */
+function leviathan(w: World, b: Boss, dt: number, top: number, fast: number) {
+  b.x = VIEW_W / 2 + Math.sin(b.anim * 0.4) * 90;
+  b.y = top + 160 + Math.sin(b.anim * 1.4) * 8;
+  switch (b.state) {
+    case 'idle':
+      if (b.t > 1.9 * fast) next(b, ['barrage', 'slam', 'egg', 'slam'][b.cycle++ % 4]);
+      break;
+    case 'barrage':
+      if (b.t > 0.6) {
+        const lane = (ROAD_R - ROAD_L) / LANES;
+        const gap = Math.floor(w.rng.next() * (LANES - 1)), side = gap === 0 ? 1 : gap === LANES - 2 ? -1 : w.rng.next() < 0.5 ? 1 : -1;
+        // the second volley moves the gap by one lane, so one lane stays clean through both
+        for (let v = 0; v < (b.phase === 2 ? 2 : 1); v++) {
+          const g = gap + v * side;
+          for (let i = 0; i < LANES; i++) {
+            if (i === g || i === g + 1) continue;
+            w.shots.push({ kind: 'acid', sx: b.x, sy: b.y, tx: ROAD_L + lane * (i + 0.5), ty: w.squadY - 15 - v * 30, t: -v * 0.8, dur: 1.35, dead: false });
+          }
+        }
+        w.sound('spit');
+        next(b, 'idle');
+      }
+      break;
+    case 'slam':
+      if (b.t > 0.8) {
+        for (let i = 0; i < b.phase; i++) {
+          const gap = lerp(90, VIEW_W - 90, w.rng.next());
+          w.waves.push({ kind: 'shock', x: 0, y: b.y + b.r - i * 210, r: 0, speed: 320, gap, gapW: 140, dmg: 28, hit: [], dead: false });
+        }
+        w.emit('shake', 0, 0, 14);
+        w.emit('slam', b.x, b.y + b.r);
+        w.sound('slam');
+        next(b, 'idle');
+      }
+      break;
+    case 'egg':
+      if (b.t > 0.4) {
+        for (let i = 0; i < (b.phase === 2 ? 4 : 3); i++) w.shots.push({ kind: 'egg', sx: b.x, sy: b.y, tx: lerp(90, VIEW_W - 90, w.rng.next()), ty: top + 380 + w.rng.next() * 160, t: 0, dur: 1, dead: false });
+        w.sound('spit');
         next(b, 'idle');
       }
       break;

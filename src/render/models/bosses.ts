@@ -125,6 +125,54 @@ export function bossPuppet(kind: BossKind): Puppet {
       }
       break;
     }
+    case 'wendigo': {
+      const fur = '#dfe7ee', hide = '#8296a8', claw = '#2b3440', ice = '#7fe0ff';
+      const body = new Builder();
+      body.add(sph(1.15, 14), fur, { p: [0, 0.7, 0], s: [1.3, 1, 0.9] }).add(sph(0.75, 12), hide, { p: [0, -0.5, 0.05], s: [0.95, 1.15, 0.8] });
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) body.limb([s * 0.1, 0.1 - i * 0.3, 0.78 - i * 0.05], [s * 0.72, 0.26 - i * 0.3, 0.45], 0.07, '#f4f1e6', {}, 5);
+      for (let i = 0; i < 16; i++) { const a = i * 0.393; body.add(cone(0.34, 1.2, 5), i % 2 ? fur : sh(fur, -0.12), { p: [Math.cos(a) * 1.25, 0.65, Math.sin(a) * 0.8], r: [Math.PI - Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35] }); }
+      for (let i = 0; i < 5; i++) body.add(cone(0.16, 1 - i * 0.12, 5), ice, { p: [0, 1.5 - i * 0.42, -0.95], r: [-1.0, 0, 0], em: 0.7 });
+      P.joint('body', body, [0, 3.7, 0]);
+      const head = new Builder(), bone = '#efe9d8';
+      head.add(sph(0.6, 12), bone, { p: [0, 0.3, 0.1] }).add(box(0.62, 0.5, 1.25, 0.16), bone, { p: [0, 0.08, 0.85], r: [0.15, 0, 0] }).add(box(0.5, 0.16, 1.0, 0.06), sh(bone, -0.2), { p: [0, -0.34, 0.7], r: [0.3, 0, 0] });
+      for (const s of [-1, 1]) {
+        head.add(sph(0.17, 8), '#131a24', { p: [s * 0.33, 0.42, 0.55] }).add(sph(0.11, 8), ice, { p: [s * 0.35, 0.43, 0.67], em: 3.2 });
+        for (let i = 0; i < 3; i++) head.add(cone(0.05, 0.24, 4), '#ffffff', { p: [s * 0.24, -0.2, 0.75 + i * 0.24], r: [Math.PI, 0, 0] });
+        const A: [V3, V3, number][] = [[[s * 0.35, 0.75, -0.05], [s * 1.0, 1.4, -0.25], 0.13], [[s * 1.0, 1.4, -0.25], [s * 1.5, 2.4, -0.1], 0.1], [[s * 1.0, 1.4, -0.25], [s * 0.85, 2.3, 0.15], 0.08], [[s * 1.25, 1.9, -0.18], [s * 2.0, 2.1, 0.15], 0.07]];
+        for (const [a, c, r] of A) head.limb(a, c, r, '#6d5a48', {}, 6);
+      }
+      P.joint('head', head, [0, 1.45, 0.6], 'body');
+      for (const s of [-1, 1]) {
+        const n = s < 0 ? 'L' : 'R';
+        P.joint('leg' + n, new Builder().limb([0, 0, 0], [0, -1.3, 0.5], 0.38, fur).limb([0, -1.3, 0.5], [0, -2.4, -0.1], 0.22, hide).add(box(0.6, 0.3, 1.0, 0.1), claw, { p: [0, -2.6, 0.2] }), [s * 0.65, 2.75, 0]);
+        const arm = new Builder().limb([0, 0, 0], [s * 0.6, -1.5, 0.1], 0.33, fur).limb([s * 0.6, -1.5, 0.1], [s * 0.5, -2.8, 0.9], 0.22, hide).add(sph(0.34, 9), hide, { p: [s * 0.5, -2.9, 1.0] });
+        for (let i = 0; i < 4; i++) arm.add(cone(0.09, 1.0, 5), claw, { p: [s * 0.5 + (i - 1.5) * 0.2, -3.2, 1.4], r: [2.3, 0, 0] });
+        P.joint('arm' + n, arm, [s * 1.35, 1.05, 0], 'body');
+      }
+      break;
+    }
+    case 'leviathan': {
+      const skin = '#1f7f80', belly = '#9fd9c4', dark = '#14545c', glow = '#5affd8';
+      const body = new Builder();
+      body.add(sph(2.2, 20), skin, { p: [0, 1.4, -0.6], s: [1.1, 1.25, 1] }).add(sph(1.7, 16), belly, { p: [0, 0.4, 0.55], s: [1, 0.9, 0.8] });
+      for (const [x, y, z, r] of [[-1.5, 2.9, 0.2, 0.34], [1.2, 3.4, 0, 0.42], [0.1, 3.9, 0.3, 0.3], [1.9, 2.0, 0.5, 0.3], [-2.0, 1.7, 0.4, 0.38], [-0.7, 3.5, 0.7, 0.24]]) body.add(sph(r, 8), glow, { p: [x, y, z], em: 1.1 });
+      for (let i = 0; i < 5; i++) body.add(cone(0.3, 1.5 - Math.abs(i - 2) * 0.25, 4), dark, { p: [(i - 2) * 0.75, 4.1 - Math.abs(i - 2) * 0.35, -0.7], r: [-0.3, 0, -(i - 2) * 0.3] });
+      for (const s of [-1, 1]) body.add(sph(0.46, 12), '#0d2b30', { p: [s * 1.05, 2.2, 1.35] }).add(sph(0.3, 10), '#ffe45a', { p: [s * 1.08, 2.24, 1.62], em: 2.6 }).add(box(1.1, 0.22, 0.4, 0.06), dark, { p: [s * 1.05, 2.72, 1.4], r: [0.2, 0, s * 0.35] });
+      P.joint('body', body, [0, 1.6, 0]);
+      const jaw = new Builder();
+      jaw.add(sph(1.0, 14), '#4a1230', { p: [0, 0, 0], s: [1.15, 0.75, 0.6] }).add(torus(1.0, 0.2, 18), dark, { p: [0, 0, 0.3], s: [1.15, 0.75, 1] });
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; jaw.add(cone(0.13, 0.55, 5), '#fff6dc', { p: [Math.cos(a) * 0.92, Math.sin(a) * 0.58, 0.48], r: [0, 0, a + HALF] }); }
+      P.joint('jaw', jaw, [0, 0.75, 1.7], 'body');
+      // tentacles: 'u' rises from the body, 'l' curls down to the road
+      for (let i = 0; i < 6; i++) {
+        const s = i < 3 ? -1 : 1;
+        P.joint('u' + i, new Builder().limb([0, 0, 0], [s * 2.0, 1.3, 0.3], 0.46, skin).add(sph(0.47, 9), skin, { p: [s * 2.0, 1.3, 0.3] }), [s * 1.2, 1.2, 0.6 - (i % 3) * 0.7]);
+        const l = new Builder().limb([0, 0, 0], [s * 1.1, -1.3, 0.4], 0.38, skin).limb([s * 1.1, -1.3, 0.4], [s * 1.3, -2.2, 1.3], 0.27, sh(skin, 0.08)).limb([s * 1.3, -2.2, 1.3], [s * 0.8, -2.1, 2.2], 0.16, sh(skin, 0.15));
+        for (let k = 0; k < 4; k++) l.add(sph(0.14, 7), belly, { p: [s * (0.35 + k * 0.26), -0.25 - k * 0.38, 0.42 + k * 0.14] });
+        P.joint('l' + i, l, [s * 2.0, 1.3, 0.3], 'u' + i);
+      }
+      break;
+    }
   }
   void dome;
   return P;
@@ -138,7 +186,7 @@ export function poseBoss(P: Puppet, b: Boss, dead = 0) {
   const t = b.anim, J = P.j, R = P.root;
   R.position.set(wx(b.x), 0, wz(b.y));
   R.rotation.set(-dead * 1.35, dead * 0.3, dead * 0.25);
-  R.scale.setScalar(1);
+  R.scale.setScalar(b.kind === 'wendigo' ? 0.86 : 1);
   R.position.y = -dead * 0.5;
   switch (b.kind) {
     case 'butcher': {
@@ -181,6 +229,29 @@ export function poseBoss(P: Puppet, b: Boss, dead = 0) {
       J.armL.rotation.set(-raise * 2.7 - s * 0.14, 0, 0);
       J.armR.rotation.set(-raise * 2.7 - thr * 2.6 + s * 0.14, 0, 0);
       J.head.rotation.y = Math.sin(t * 0.9) * 0.2;
+      break;
+    }
+    case 'wendigo': {
+      const charge = b.state === 'charge', aim = b.state === 'aim', howl = b.state === 'howl' || b.state === 'pack' ? 1 : 0;
+      const f = charge ? 18 : 4.5, s = Math.sin(t * f), amp = charge ? 1.05 : 0.32;
+      J.legL.rotation.x = s * amp; J.legR.rotation.x = -s * amp;
+      J.body.position.y = rest(J.body) + Math.abs(Math.cos(t * f)) * 0.2 - (aim ? 0.5 : 0);
+      J.body.rotation.set(charge ? 0.7 : aim ? 0.4 + Math.sin(t * 40) * 0.03 : 0.16 - howl * 0.4, 0, s * 0.05);
+      J.armL.rotation.set(charge ? -1.2 + s * 0.7 : aim ? 0.7 : -s * 0.3, 0, -howl * 0.9);
+      J.armR.rotation.set(charge ? -1.2 - s * 0.7 : aim ? 0.7 : s * 0.3, 0, howl * 0.9);
+      J.head.rotation.set(charge ? -0.6 : -howl * 0.7, howl ? 0 : Math.sin(t * 1.3) * 0.25, 0);
+      break;
+    }
+    case 'leviathan': {
+      const raise = b.state === 'slam' ? Math.min(1, b.t / 0.6) : 0, open = b.state === 'barrage' || b.state === 'egg' ? 1 : 0;
+      J.body.position.y = rest(J.body) + Math.sin(t * 1.6) * 0.16 + raise * 0.4;
+      J.body.rotation.set(open * 0.2 - raise * 0.2, 0, Math.sin(t * 1.1) * 0.05);
+      J.jaw.scale.setScalar(1 + open * 0.3 + Math.sin(t * 5) * 0.03);
+      for (let i = 0; i < 6; i++) {
+        const side = i < 3 ? -1 : 1, k = i % 3, w = Math.sin(t * 2.2 + i * 1.9);
+        J['u' + i].rotation.set(0, side * (-0.5 + k * 0.5) + w * 0.12, side * (w * 0.1 + raise * 0.7));
+        J['l' + i].rotation.set(0, 0, side * (Math.sin(t * 2.2 + i * 1.9 - 0.9) * 0.16 + raise * 0.5));
+      }
       break;
     }
   }

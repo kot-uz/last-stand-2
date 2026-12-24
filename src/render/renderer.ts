@@ -27,6 +27,9 @@ export const SIM_VIEW_H = 1150;
 /** boss arenas keep the original size: bosses hold their position near the top edge and must stay within weapon range */
 export const BOSS_VIEW_H = 960;
 
+/** colour and power of the light a boss casts around itself; bosses not listed cast none */
+const BOSS_LIGHT: Partial<Record<Boss['kind'], [string, number]>> = { siren: ['#ff4fd8', 150], colossus: ['#ff8a2a', 150], leviathan: ['#3dffd0', 45] };
+
 const CLASSES = Object.keys(ALLIES) as AllyClassId[];
 const LIE = Math.PI / 2;
 /** characters are drawn slightly larger than their hitboxes so they read well on a phone */
@@ -294,7 +297,8 @@ export class Renderer {
     const flick = 0.85 + Math.sin(this.time * 17) * 0.1 + Math.sin(this.time * 29) * 0.05;
     for (const p of w.props) if (p.kind === 'fire' && p.y > w.camTop && p.y < w.camBottom) src.push({ x: wx(p.x), y: 1.8, z: wz(p.y), i: 46 * flick, c: '#ff8a3a' });
     for (const f of this.env.fires) if (f.z > wz(w.camTop)) src.push({ ...f, i: 24 * flick, c: '#ff8a3a' });
-    if (w.boss && !w.boss.dead && (w.boss.kind === 'siren' || w.boss.kind === 'colossus')) src.push({ x: wx(w.boss.x), y: 4, z: wz(w.boss.y) + 3, i: 150 * w.boss.alpha, c: w.boss.kind === 'siren' ? '#ff4fd8' : '#ff8a2a' });
+    const bc = w.boss && !w.boss.dead && BOSS_LIGHT[w.boss.kind];
+    if (w.boss && bc) src.push({ x: wx(w.boss.x), y: 4, z: wz(w.boss.y) + 3, i: bc[1] * w.boss.alpha, c: bc[0] });
     src.sort((a, b) => b.i - a.i);
     this.points.forEach((p, i) => {
       const s = src[i];
@@ -545,7 +549,7 @@ export class Renderer {
       g.put(Shape.Ring, Mode.Ground, wx(s.tx), 0.1, wz(s.ty), r * k, r * k, 0, c, 0.9, true, 1.3);
     }
     const b = w.boss;
-    if (b && !b.dead && b.kind === 'butcher' && b.state === 'aim') {
+    if (b && !b.dead && b.state === 'aim') {
       const a = 0.4 + Math.abs(Math.sin(this.time * 14)) * 0.3, x = wx(b.aimX), z0 = wz(b.y), z1 = wz(w.camBottom);
       g.put(Shape.Box, Mode.GroundStreak, x, 0.07, (z0 + z1) / 2, (b.r + 6) * 2 * S, 1, 0, lin('#ff2020'), a * 0.55, true, 1, 0, 0, z1 - z0);
       for (let z = z0 + 4 + (this.time * 12) % 4; z < z1; z += 4) g.put(Shape.Chevron, Mode.Ground, x, 0.09, z, 2.6, -2.2, 0, lin('#ffd0c0'), a + 0.2, true, 1.2);
@@ -564,13 +568,14 @@ export class Renderer {
         wall(L, l); wall(r, R);
         g.put(Shape.Glow, Mode.Ground, (l + r) / 2, 0.08, z, (r - l) * 1.3, 6, 0, lin('#63e6be'), 0.7, true);
       } else {
+        const cold = b?.kind === 'wendigo';
         const n = 72, a0 = v.gap + v.gapW, span = Math.PI * 2 - v.gapW * 2, R = v.r * S;
         for (let i = 0; i < n; i++) {
           const a = a0 + span * (i + 0.5) / n, len = R * span / n * 1.15;
           const x = wx(v.x) + Math.cos(a) * R, z = wz(v.y) + Math.sin(a) * R;
           if (Math.abs(x) > 34 || z > wz(w.camBottom) + 6) continue;
-          g.put(Shape.Box, Mode.GroundStreak, x, 0.1, z, 0.7, 1, 0, lin('#ff7ae2'), 0.95, true, 1.5, -Math.sin(a) * len, 0, Math.cos(a) * len);
-          this.air.put(Shape.Streak, Mode.Streak, x, 0.9, z, Math.max(0.6, len * 1.4), 1, 0, lin('#ff4fd8'), 0.5, true, 1.2, 0, -1.9, 0);
+          g.put(Shape.Box, Mode.GroundStreak, x, 0.1, z, 0.7, 1, 0, lin(cold ? '#2aa8ff' : '#ff7ae2'), 0.95, true, 1.5, -Math.sin(a) * len, 0, Math.cos(a) * len);
+          this.air.put(Shape.Streak, Mode.Streak, x, 0.9, z, Math.max(0.6, len * 1.4), 1, 0, lin(cold ? '#1e8cff' : '#ff4fd8'), 0.5, true, 1.2, 0, -1.9, 0);
         }
       }
     }
@@ -621,6 +626,8 @@ export class Renderer {
     if (b.dead) return;
     if (b.kind === 'siren') { this.pool(x, z, 16, '#ff4fd8', 0.55 * b.alpha); this.glow(x, 4, z - 0.6, 11, '#ff4fd8', 0.32 * b.alpha); }
     if (b.kind === 'colossus') this.pool(x, z, 14, '#ff8a2a', 0.35 + Math.sin(this.time * 6) * 0.08);
+    if (b.kind === 'wendigo') this.pool(x, z, 12, b.phase === 2 ? '#ff2020' : '#2f8fe0', 0.35);
+    if (b.kind === 'leviathan') this.pool(x, z, 16, '#2affc8', 0.4);
     if (b.kind === 'brood') this.pool(x, z, 15, '#a050ff', 0.35);
     if (b.kind === 'butcher' && b.phase === 2) this.pool(x, z, 11, '#ff2020', 0.5);
   }

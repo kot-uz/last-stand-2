@@ -14,7 +14,7 @@ export interface Biome {
   rim: string; fogNear: number; fogFar: number;
   rough: number; exposure: number; bloom: number;
   water: string; rail: string;
-  night?: boolean; rain?: boolean; dust?: boolean; leaves?: boolean;
+  night?: boolean; rain?: boolean; dust?: boolean; leaves?: boolean; snow?: boolean;
 }
 
 export const BIOMES: Record<BiomeId, Biome> = {
@@ -33,6 +33,14 @@ export const BIOMES: Record<BiomeId, Biome> = {
   fort: {
     id: 'fort', sky: '#5e4a78', horizon: '#e8b592', hemiSky: '#c8c4e8', hemiGround: '#8d7a74', hemi: 1.9, sun: '#ffb070', sunI: 3.4, sunDir: [-0.8, 0.62, 0.2],
     rim: '#8a4f34', fogNear: 70, fogFar: 132, rough: 0.9, exposure: 1.1, bloom: 0.38, water: '#6a3a22', rail: '#ffb627', dust: true,
+  },
+  snow: {
+    id: 'snow', sky: '#7fa6cc', horizon: '#d3e0ec', hemiSky: '#cfe2f8', hemiGround: '#8fa0b8', hemi: 1.5, sun: '#fff0dc', sunI: 2.3, sunDir: [0.6, 0.75, 0.35],
+    rim: '#4f6078', fogNear: 60, fogFar: 114, rough: 0.85, exposure: 0.92, bloom: 0.22, water: '#4d86a8', rail: '#c8553d', snow: true,
+  },
+  port: {
+    id: 'port', sky: '#3f8fb0', horizon: '#f6d3b0', hemiSky: '#cfe8ee', hemiGround: '#7f8a88', hemi: 1.7, sun: '#ffd9a0', sunI: 3.0, sunDir: [0.75, 0.7, 0.25],
+    rim: '#4a7a78', fogNear: 74, fogFar: 134, rough: 0.7, exposure: 1.02, bloom: 0.3, water: '#2a8a96', rail: '#f2c14e',
   },
 };
 
@@ -83,7 +91,7 @@ function cracks(g: CanvasRenderingContext2D, n: number, rng: Rng, count: number,
 
 function roadTexture(id: BiomeId) {
   return tex(1024, (g, n, rng) => {
-    const base = { suburbs: '#777b86', highway: '#686c76', neon: '#3a3848', fort: '#a5a29c' }[id];
+    const base = { suburbs: '#777b86', highway: '#686c76', neon: '#3a3848', fort: '#a5a29c', snow: '#8b96a5', port: '#85878a' }[id];
     g.fillStyle = base; g.fillRect(0, 0, n, n);
     blot(g, n, rng, ['#000000', '#ffffff'], 40, 60, 190, 0.05);
     const px = n / (HALF_ROAD * 2);
@@ -103,6 +111,17 @@ function roadTexture(id: BiomeId) {
       const dash = (x: number, col: string, w: number) => { g.fillStyle = col; for (let i = 0; i < 4; i++) g.fillRect(x - w * px / 2, i * n / 4 + 40, w * px, n / 8); };
       if (id === 'suburbs') { dash(n / 2, '#f7d774', 0.3); g.fillStyle = '#e9e4d6'; g.globalAlpha = 0.6; g.fillRect(16, 0, 8, n); g.fillRect(n - 24, 0, 8, n); }
       if (id === 'highway') { dash(n / 3, '#eef0f2', 0.24); dash(n * 2 / 3, '#eef0f2', 0.24); g.fillStyle = '#f7cf5a'; g.fillRect(24, 0, 11, n); g.fillStyle = '#eef0f2'; g.fillRect(n - 35, 0, 11, n); }
+      if (id === 'snow') {
+        dash(n / 2, '#f0c94a', 0.26);
+        // packed snow between the wheel tracks and drifts along the borders
+        g.globalAlpha = 1; blot(g, n, rng, ['#e8f0f8'], 46, 40, 130, 0.42);
+        for (const x of [0, n]) { const gr = g.createLinearGradient(x, 0, x ? n - 150 : 150, 0); gr.addColorStop(0, '#eef4fa'); gr.addColorStop(1, '#eef4fa00'); g.fillStyle = gr; g.fillRect(x ? n - 150 : 0, 0, 150, n); }
+      }
+      if (id === 'port') {
+        g.fillStyle = '#f2c14e'; g.globalAlpha = 0.8; g.fillRect(30, 0, 12, n); g.fillRect(n - 42, 0, 12, n);
+        g.fillStyle = '#5b5e63'; for (const x of [0.27, 0.73]) for (const o of [-26, 26]) g.fillRect(x * n + o - 5, 0, 10, n);
+        dash(n / 2, '#eceae2', 0.22);
+      }
       if (id === 'neon') {
         dash(n / 2, '#c9c6de', 0.24); g.globalAlpha = 0.4; g.fillStyle = '#c9c6de';
         for (let x = 30; x < n - 30; x += 74) g.fillRect(x, 640, 40, 150);
@@ -119,6 +138,7 @@ function sideTexture(id: BiomeId) {
     const [base, cols] = ({
       suburbs: ['#7fb250', ['#92c45c', '#6b9e43', '#a3cf68']], highway: ['#8d9672', ['#9ea680', '#788262', '#a89f7c']],
       neon: ['#2f2c3c', ['#3a3649', '#26242f']], fort: ['#a89880', ['#b8a88e', '#93836c', '#a08f74']],
+      snow: ['#dfe8f1', ['#eef4fa', '#c9d6e4', '#f6f9fc']], port: ['#97968f', ['#a5a49b', '#86867f', '#8e9a98']],
     } as Record<BiomeId, [string, string[]]>)[id];
     g.fillStyle = base; g.fillRect(0, 0, n, n);
     blot(g, n, rng, cols, 90, 20, 90, 0.5);
@@ -177,6 +197,22 @@ function layout(id: BiomeId, band: number): Item[] {
         if (rng.chance(0.05)) put('heli', 17, 4, rng.range(0, 6));
         for (let i = 0; i < 2; i++) put(rng.pick(['rock', 'dead', 'crates', 'container0']), rng.range(18, 44), rng.range(0, 8), rng.next() * 6, rng.range(0.9, 1.6));
         break;
+      case 'snow':
+        near([['drift', 4], ['snowrock', 3], ['snowpine1', 2]], 0.75);
+        if (band % 3 === 0) put('pole', side < 0 ? 5 : 6, 0);
+        if (rng.chance(0.14)) put('cabin', rng.range(12.5, 14.5), 4);
+        else for (let i = 0; i < 2; i++) put('snowpine' + rng.int(0, 1), rng.range(7.5, 16), rng.range(0, 8), rng.next() * 6, rng.range(0.9, 1.4));
+        for (let i = 0; i < 4; i++) put(rng.weighted([['snowpine0', 5], ['snowpine1', 3], ['dead', 1], ['snowrock', 1]]), rng.range(18, 46), rng.range(0, 8), rng.next() * 6, rng.range(1.1, 1.8));
+        if (rng.chance(0.25)) put('snowhill', rng.range(42, 56), 4, 0, rng.range(1.1, 2));
+        break;
+      case 'port':
+        near([['bollard', 4], ['crates', 3], ['tire', 1], ['cone', 1]], 0.7);
+        if (band % 3 === 0) put('lamp', 1.8, 4, face);
+        if (band % 9 === (side > 0 ? 0 : 4)) put('crane', 15, 4, face);
+        else if (rng.chance(0.8)) put('stack' + rng.int(0, 1), rng.range(9, 10.5), 4);
+        else put(rng.pick(['truck', 'boat']), 9.5, 4, rng.range(-0.3, 0.3));
+        for (let i = 0; i < 2; i++) put(rng.weighted([['stack0', 3], ['stack1', 3], ['boat', 1]]), rng.range(22, 44), rng.range(0, 8), rng.pick([0, Math.PI / 2]), rng.range(1, 1.3));
+        break;
     }
   }
   return out;
@@ -187,6 +223,8 @@ const USED: Record<BiomeId, string[]> = {
   highway: ['cone', 'tire', 'bush', 'rock', 'pole', 'billboard', 'sign', 'truck', 'car0', 'car1', 'car3', 'pine0', 'pine1', 'dead', 'grass', 'hill', 'edge_highway'],
   neon: ['bin', 'vending', 'hydrant', 'lamp', 'tower0', 'tower1', 'tower2', 'tower3', 'edge_neon', 'edge_neon2'],
   fort: ['sandbag', 'crates', 'firebarrel', 'tire', 'wire', 'wall', 'flood', 'container0', 'container1', 'tent', 'heli', 'rock', 'dead', 'edge_fort'],
+  snow: ['drift', 'snowrock', 'snowpine0', 'snowpine1', 'pole', 'cabin', 'dead', 'snowhill', 'edge_snow'],
+  port: ['bollard', 'crates', 'tire', 'cone', 'lamp', 'crane', 'stack0', 'stack1', 'truck', 'boat', 'edge_port'],
 };
 const TOWER_COL = ['#ff4fd8', '#38d6ff', '#ffb627', '#6dff7a'];
 
@@ -294,7 +332,7 @@ export class Env {
     let b = this.batches.get(id);
     if (!b) {
       const small = id === 'grass';
-      b = new Batch(decorModel(id), id === 'rail' ? 400 : small ? 420 : 120, [0, 0, 0, 0], !small && id !== 'hill');
+      b = new Batch(decorModel(id), id === 'rail' ? 400 : small ? 420 : 120, [0, 0, 0, 0], !small && !id.endsWith('hill'));
       this.batches.set(id, b);
       this.group.add(b.mesh);
     }
@@ -312,7 +350,7 @@ export class Env {
     u.uTop.value.set(B.sky); u.uHor.value.set(B.horizon); u.uSun.value.set(B.sun); u.uDir.value.set(...B.sunDir); u.uNight.value = B.night ? 1 : 0;
     this.water.material.uniforms.uC.value.set(B.water);
     this.water.material.uniforms.uFog.value.set(B.horizon);
-    for (const b of this.bank) (b.material as THREE.MeshLambertMaterial).color.set({ suburbs: '#8a6b48', highway: '#75705f', neon: '#2a2636', fort: '#7d5c40' }[id]);
+    for (const b of this.bank) (b.material as THREE.MeshLambertMaterial).color.set({ suburbs: '#8a6b48', highway: '#75705f', neon: '#2a2636', fort: '#7d5c40', snow: '#8b95a3', port: '#6f7472' }[id]);
     for (const d of USED[id]) this.batch(d);
   }
 
@@ -371,7 +409,7 @@ export class Env {
         if (this.bands.size > 60) this.bands.delete(this.bands.keys().next().value!);
       }
       for (const d of list) {
-        const big = d.id.startsWith('tower') || d.id.startsWith('house') || d.id === 'wall';
+        const big = d.id.startsWith('tower') || d.id.startsWith('house') || d.id.startsWith('stack') || d.id === 'cabin' || d.id === 'crane' || d.id === 'wall';
         if (this.inRiver(w, d.z, big ? 5 : 2)) continue;
         if (low && (d.id === 'grass' || Math.abs(d.x) > 36)) continue;
         this.batch(d.id).put(d.x, d.id === 'hill' ? 0 : 0, d.z, d.ry, d.s, d.id === 'heli' ? { phase: 0.4 } : undefined);
@@ -397,17 +435,18 @@ export class Env {
 
   private weather(dt: number, time: number, z0: number, air: Quads, low: boolean) {
     const B = this.biome;
-    if (!B.rain && !B.dust && !B.leaves) return;
-    const n = (B.rain ? 260 : B.dust ? 90 : 46) * (low ? 0.5 : 1);
-    const c = lin(B.rain ? '#9fb4ff' : B.dust ? '#ffcf96' : '#e8a840');
+    if (!B.rain && !B.dust && !B.leaves && !B.snow) return;
+    const n = (B.rain || B.snow ? 260 : B.dust ? 90 : 46) * (low ? 0.5 : 1);
+    const c = lin(B.rain ? '#9fb4ff' : B.snow ? '#ffffff' : B.dust ? '#ffcf96' : '#e8a840');
     for (let i = 0; i < n; i++) {
       const d = this.drops[i];
-      if (B.rain) { d.y -= 34 * d.s * dt; d.x -= 5 * dt; } else { d.y -= (B.dust ? 0.25 : 0.9) * d.s * dt; d.x += Math.sin(time * d.s + i) * dt * 1.4 + (B.dust ? 1.6 : 0.7) * dt; }
+      if (B.rain) { d.y -= 34 * d.s * dt; d.x -= 5 * dt; } else if (B.snow) { d.y -= 4.5 * d.s * dt; d.x -= (3 + Math.sin(time * d.s + i) * 1.6) * dt; } else { d.y -= (B.dust ? 0.25 : 0.9) * d.s * dt; d.x += Math.sin(time * d.s + i) * dt * 1.4 + (B.dust ? 1.6 : 0.7) * dt; }
       if (d.y < 0) { d.y += 22; d.x = this.rng.range(-26, 26); }
       if (d.x > 26) d.x -= 52; else if (d.x < -26) d.x += 52;
       // wrap along the road so drops stay around the squad
       const rel = ((d.z - z0 + 50) % 64 + 64) % 64 - 50;
       if (B.rain) air.put(Shape.Streak, Mode.Streak, d.x, d.y, z0 + rel, 0.05, 1, 0, c, 0.42, true, 1, 0.2, 1.5 * d.s, 0);
+      else if (B.snow) air.put(Shape.Dot, Mode.Billboard, d.x, d.y, z0 + rel, 0.17 * d.s, 0.17 * d.s, 0, c, 0.9);
       else air.put(B.dust ? Shape.Glow : Shape.Dot, Mode.Billboard, d.x, d.y, z0 + rel, B.dust ? 0.24 : 0.2, B.dust ? 0.24 : 0.12, time * d.s + i, c, B.dust ? 0.6 : 0.9, !!B.dust);
       if (B.rain && d.y < 2 && i % 3 === 0) air.put(Shape.Ring, Mode.Ground, d.x, 0.08, z0 + rel + 1, 0.7 - d.y * 0.2, 0.7 - d.y * 0.2, 0, c, 0.25, true);
     }

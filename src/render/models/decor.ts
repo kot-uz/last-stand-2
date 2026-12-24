@@ -15,10 +15,11 @@ function tree(greens: string[], h: number, r: number) {
   }
   return b.build();
 }
-function pine(c: string, h: number) {
+function pine(c: string, h: number, snow = false) {
   const b = new Builder();
   b.add(cyl(0.16, 0.26, h * 0.3, 6), '#5a3f2a', { p: [0, h * 0.15, 0] });
   for (let i = 0; i < 4; i++) b.add(cone(1.5 - i * 0.3, h * 0.36, 9), sh(c, i * 0.06), { p: [0, h * (0.34 + i * 0.19), 0], part: SW, ao: 0.5 });
+  if (snow) for (let i = 0; i < 4; i++) b.add(cone(1.04 - i * 0.2, h * 0.25, 9), '#f2f7fc', { p: [0, h * (0.41 + i * 0.19), 0], part: SW });
   return b.build();
 }
 function house(wall: string, roofC: string, v: number) {
@@ -81,6 +82,12 @@ const mk: Record<string, () => BufferGeometry> = {
   },
   pine0: () => pine('#3f6b45', 5.5),
   pine1: () => pine('#4b7350', 4),
+  snowpine0: () => pine('#3a6250', 6, true),
+  snowpine1: () => pine('#456f5a', 4.2, true),
+  snowrock: () => new Builder().add(sph(0.8, 6), '#77808c', { p: [0, 0.3, 0], s: [1.2, 0.8, 1], r: [0.3, 0.4, 0] }).add(sph(0.72, 8), '#f4f8fc', { p: [0, 0.62, 0], s: [1.1, 0.5, 0.95] }).build(),
+  drift: () => new Builder().add(sph(1.1, 10), '#f0f5fa', { p: [0, 0, 0], s: [1.4, 0.55, 1] }).add(sph(0.7, 9), '#e4edf5', { p: [1.1, 0, 0.4], s: [1.3, 0.5, 1] }).build(),
+  cabin: () => house('#8a5a3c', '#f2f7fc', 0),
+  snowhill: () => new Builder().add(sph(9, 14), '#dbe6f0', { p: [0, -4.6, 0], s: [1.5, 1.1, 1.4], ao: 0.3 }).build(),
   bush: () => {
     const b = new Builder();
     for (const [x, z, r] of [[-0.6, 0, 0.6], [0.5, 0.2, 0.7], [0, -0.3, 0.75]]) b.add(sph(r, 9), x > 0 ? '#5c9c42' : '#4f8a39', { p: [x, r * 0.7, z], s: [1, 0.85, 1], part: SW, ao: 0.45 });
@@ -164,6 +171,24 @@ const mk: Record<string, () => BufferGeometry> = {
     return b.build();
   },
   crates: () => new Builder().add(box(1.3, 1.1, 1.3, 0.05), '#6f7f48', { p: [-0.6, 0.55, 0] }).add(box(1.1, 0.9, 1.1, 0.05), '#83945a', { p: [0.75, 0.45, 0.2], r: [0, 0.3, 0] }).add(box(1, 0.8, 1, 0.05), '#7a8a50', { p: [-0.4, 1.5, 0], r: [0, 0.5, 0] }).build(),
+  stack0: () => stack(['#c2503c', '#2f7f8c', '#d8a23c']), stack1: () => stack(['#3f6fa0', '#d9d4c7', '#b0503a']),
+  bollard: () => new Builder().add(cyl(0.34, 0.42, 0.7, 10), '#33383f', { p: [0, 0.35, 0] }).add(cyl(0.52, 0.52, 0.2, 10), '#f2c14e', { p: [0, 0.78, 0] }).add(torus(0.62, 0.1, 14), '#b89a68', { p: [0, 0.12, 0], r: [HALF, 0, 0] }).build(),
+  boat: () => {
+    const b = new Builder();
+    b.add(box(2.8, 1.5, 7, 0.5), '#e9e6dc', { p: [0, 1.5, 0] }).add(box(2.84, 0.4, 7.04, 0.2), '#c8452f', { p: [0, 0.95, 0] }).add(cone(1.4, 2.4, 8), '#e9e6dc', { p: [0, 1.6, 4.3], r: [HALF, 0, 0], s: [1, 1, 0.55] });
+    b.add(box(2, 1.7, 2.4, 0.15), '#ffffff', { p: [0, 3, -1.2] }).add(box(2.06, 0.7, 2, 0.05), '#35566a', { p: [0, 3.2, -1.1] }).add(cyl(0.07, 0.07, 3, 6), '#6d7278', { p: [0, 5, -1.6] });
+    for (const z of [-2, 2]) b.add(box(3.2, 0.5, 0.4, 0.05), '#6b5138', { p: [0, 0.3, z] });
+    return b.build();
+  },
+  crane: () => {
+    const b = new Builder(), Y = '#e8a72e';
+    for (const x of [-3, 3]) for (const z of [-2.6, 2.6]) b.add(box(0.5, 11, 0.5, 0.05), Y, { p: [x, 5.5, z] }).add(box(0.9, 0.6, 1.4, 0.1), '#33383f', { p: [x, 0.3, z] });
+    for (const x of [-3, 3]) b.limb([x, 1, -2.6], [x, 9, 2.6], 0.13, sh(Y, -0.15), {}, 5).add(box(0.4, 0.5, 5.6, 0.04), Y, { p: [x, 6, 0] });
+    for (const z of [-1, 1]) b.add(box(15, 0.6, 0.4, 0.04), Y, { p: [1.5, 11.2, z] });
+    b.add(box(2.2, 1.7, 2, 0.1), '#d9e2e6', { p: [-1.5, 12.3, 0] }).add(box(2.26, 0.7, 1.6, 0.03), '#35566a', { p: [-1.5, 12.5, 0] });
+    b.add(cyl(0.05, 0.05, 4, 5), '#2b2e33', { p: [6, 9.2, 0] }).add(box(2.4, 0.3, 1.2, 0.05), '#c2503c', { p: [6, 7.2, 0] }).add(sph(0.2, 6), '#ff3030', { p: [8.8, 11.8, 0], em: 2.5 });
+    return b.build();
+  },
   container0: () => container('#b0503a'), container1: () => container('#4c7486'),
   wall: () => {
     const b = new Builder();
@@ -183,6 +208,8 @@ const mk: Record<string, () => BufferGeometry> = {
     for (let i = 0; i < 4; i++) b.add(box(0.72, 0.36, 0.5, 0.04), i % 2 ? '#2a2724' : '#ffb627', { p: [0.35, 0.12, -1.5 + i] });
     return b.build();
   },
+  edge_snow: () => new Builder().add(sph(1, 9), '#f0f5fa', { p: [0.9, -0.1, -1], s: [1.1, 0.5, 1.5] }).add(sph(1, 9), '#e6eef6', { p: [1, -0.1, 1.1], s: [1.2, 0.42, 1.4] }).add(cyl(0.07, 0.07, 1.5, 6), '#d9482f', { p: [0.5, 0.7, 0] }).add(cyl(0.075, 0.075, 0.3, 6), '#ffffff', { p: [0.5, 1.1, 0] }).build(),
+  edge_port: () => new Builder().add(box(0.8, 0.4, 4, 0.05), '#b5b2a8', { p: [0.4, 0.14, 0] }).add(box(0.82, 0.42, 0.9, 0.04), '#3ba99a', { p: [0.4, 0.14, -1.4] }).add(box(0.82, 0.42, 0.9, 0.04), '#3ba99a', { p: [0.4, 0.14, 0.6] }).build(),
   rail: () => new Builder().add(box(0.12, 0.12, 1, 0), '#ffffff', { p: [0, 1.05, 0] }).add(box(0.08, 0.08, 1, 0), '#d0d0d0', { p: [0, 0.6, 0] }).add(box(0.16, 1.1, 0.16, 0.02), '#e8e8e8', { p: [0, 0.55, 0] }).add(box(0.5, 1.1, 1.02, 0), '#8b867c', { p: [0.05, -0.45, 0] }).build(),
   pillar: () => new Builder().add(box(9, 6, 1.6, 0.1), '#7c776d', { p: [0, -3.8, 0] }).build(),
   // rotors of the evacuation helicopter are a spinning part
@@ -202,6 +229,16 @@ function container(c: string) {
   b.add(box(3, 3, 7, 0.05), c, { p: [0, 1.5, 0] });
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) b.add(box(0.1, 2.6, 0.34, 0), sh(c, -0.18), { p: [s * 1.52, 1.5, -3 + i * 0.75] });
   b.add(box(0.1, 2.6, 0.1, 0), '#dddddd', { p: [0.3, 1.5, 3.54] }).add(box(0.1, 2.6, 0.1, 0), '#dddddd', { p: [-0.3, 1.5, 3.54] });
+  return b.build();
+}
+/** two containers below, one across the top */
+function stack(cols: string[]) {
+  const b = new Builder();
+  const one = (x: number, y: number, c: string) => {
+    b.add(box(3, 3, 7, 0.05), c, { p: [x, y + 1.5, 0], ao: 0.15 });
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) b.add(box(0.1, 2.6, 0.34, 0), sh(c, -0.18), { p: [x + s * 1.52, y + 1.5, -3 + i * 0.75] });
+  };
+  one(0, 0, cols[0]); one(3.2, 0, cols[1]); one(1.4, 3.05, cols[2]);
   return b.build();
 }
 export const decorModel = (id: string) => mk[id]();

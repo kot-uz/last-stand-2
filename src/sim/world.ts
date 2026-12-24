@@ -112,6 +112,8 @@ export interface Boss {
   anim: number;
   aimX: number;
   cycle: number;
+  /** charges left in the current series (wendigo) */
+  combo?: number;
   alpha: number;
   dead: boolean;
   entered: boolean;
