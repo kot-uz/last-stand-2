@@ -323,7 +323,7 @@ function findTough(w: World, m: Member, range: number) {
     if (s > score) { score = s; best = z; }
   }
   const b = w.boss;
-  if (b && !b.dead && b.entered && b.y < m.y && b.hp > score) best = b;
+  if (b && !b.dead && b.entered && !b.hidden && b.y < m.y && b.hp > score) best = b;
   if (!best) {
     for (const p of w.props) {
       if (p.dead || !p.def.target || p.fall > 0 || p.y > m.y - 30 || p.y < top) continue;
@@ -350,7 +350,7 @@ function findCluster(w: World, m: Member, range: number) {
     if (n > score) { score = n; best = z; }
   }
   const b = w.boss;
-  if (!best && b && !b.dead && b.entered) return b;
+  if (!best && b && !b.dead && b.entered && !b.hidden) return b;
   return best;
 }
 

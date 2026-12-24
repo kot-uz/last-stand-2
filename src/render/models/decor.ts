@@ -88,6 +88,22 @@ const mk: Record<string, () => BufferGeometry> = {
   drift: () => new Builder().add(sph(1.1, 10), '#f0f5fa', { p: [0, 0, 0], s: [1.4, 0.55, 1] }).add(sph(0.7, 9), '#e4edf5', { p: [1.1, 0, 0.4], s: [1.3, 0.5, 1] }).build(),
   cabin: () => house('#8a5a3c', '#f2f7fc', 0),
   snowhill: () => new Builder().add(sph(9, 14), '#dbe6f0', { p: [0, -4.6, 0], s: [1.5, 1.1, 1.4], ao: 0.3 }).build(),
+  cactus0: () => cactus(3, '#4f8a4a'), cactus1: () => cactus(4.4, '#5d9450'),
+  sandrock: () => new Builder().add(sph(0.8, 6), '#b5733f', { p: [0, 0.35, 0], s: [1.3, 0.85, 1], r: [0.3, 0.4, 0] }).add(sph(0.45, 6), '#a06236', { p: [0.95, 0.2, 0.3], r: [0.8, 0, 0.3] }).build(),
+  bones: () => {
+    const b = new Builder(), C = '#efe6cf';
+    b.add(sph(0.36, 9), C, { p: [0, 0.32, 0.2], s: [1, 0.85, 1.2] }).add(box(0.36, 0.24, 0.5, 0.08), C, { p: [0, 0.18, 0.7] });
+    for (const s of [-1, 1]) b.add(sph(0.09, 6), '#3a2f25', { p: [s * 0.17, 0.38, 0.56] }).limb([s * 0.3, 0.5, 0.1], [s * 0.9, 0.85, 0], 0.08, C).limb([s * 0.9, 0.85, 0], [s * 1.05, 1.25, 0.15], 0.05, C);
+    return b.build();
+  },
+  ribs: () => {
+    const b = new Builder(), C = '#eadfc4';
+    b.limb([0, 0.3, -4], [0, 0.4, 4], 0.22, C);
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const z = -3.2 + i * 1.25, k = 1 - Math.abs(i - 2.5) * 0.14; b.limb([s * 0.1, 0.3, z], [s * 1.9 * k, 1.5 * k, z], 0.15, C).limb([s * 1.9 * k, 1.5 * k, z], [s * 1.0 * k, 3.4 * k, z], 0.11, C); }
+    return b.build();
+  },
+  dune: () => new Builder().add(sph(9, 16), '#e2bc7a', { p: [0, -5.8, 0], s: [1.5, 1, 1.1], ao: 0.2 }).build(),
+  mesa: () => new Builder().add(cyl(4.6, 6.4, 6, 9), '#b8703e', { p: [0, 3, 0], ao: 0.3 }).add(cyl(4.7, 4.7, 0.9, 9), '#d08a50', { p: [0, 4.3, 0] }).add(cyl(3.6, 4.4, 2.6, 8), '#a8623a', { p: [0.3, 7.2, 0.2] }).add(cyl(3.7, 3.7, 0.4, 8), '#d89a5e', { p: [0.3, 8.6, 0.2] }).build(),
   bush: () => {
     const b = new Builder();
     for (const [x, z, r] of [[-0.6, 0, 0.6], [0.5, 0.2, 0.7], [0, -0.3, 0.75]]) b.add(sph(r, 9), x > 0 ? '#5c9c42' : '#4f8a39', { p: [x, r * 0.7, z], s: [1, 0.85, 1], part: SW, ao: 0.45 });
@@ -210,6 +226,7 @@ const mk: Record<string, () => BufferGeometry> = {
   },
   edge_snow: () => new Builder().add(sph(1, 9), '#f0f5fa', { p: [0.9, -0.1, -1], s: [1.1, 0.5, 1.5] }).add(sph(1, 9), '#e6eef6', { p: [1, -0.1, 1.1], s: [1.2, 0.42, 1.4] }).add(cyl(0.07, 0.07, 1.5, 6), '#d9482f', { p: [0.5, 0.7, 0] }).add(cyl(0.075, 0.075, 0.3, 6), '#ffffff', { p: [0.5, 1.1, 0] }).build(),
   edge_port: () => new Builder().add(box(0.8, 0.4, 4, 0.05), '#b5b2a8', { p: [0.4, 0.14, 0] }).add(box(0.82, 0.42, 0.9, 0.04), '#3ba99a', { p: [0.4, 0.14, -1.4] }).add(box(0.82, 0.42, 0.9, 0.04), '#3ba99a', { p: [0.4, 0.14, 0.6] }).build(),
+  edge_desert: () => new Builder().add(sph(1, 9), '#e4be7c', { p: [0.9, -0.15, -1], s: [1.2, 0.42, 1.6] }).add(sph(1, 9), '#d9b06c', { p: [1.1, -0.15, 1.1], s: [1.3, 0.36, 1.4] }).add(box(0.18, 0.9, 0.18, 0.03), '#8a5f3a', { p: [0.55, 0.45, 0], r: [0.08, 0, 0.1] }).build(),
   rail: () => new Builder().add(box(0.12, 0.12, 1, 0), '#ffffff', { p: [0, 1.05, 0] }).add(box(0.08, 0.08, 1, 0), '#d0d0d0', { p: [0, 0.6, 0] }).add(box(0.16, 1.1, 0.16, 0.02), '#e8e8e8', { p: [0, 0.55, 0] }).add(box(0.5, 1.1, 1.02, 0), '#8b867c', { p: [0.05, -0.45, 0] }).build(),
   pillar: () => new Builder().add(box(9, 6, 1.6, 0.1), '#7c776d', { p: [0, -3.8, 0] }).build(),
   // rotors of the evacuation helicopter are a spinning part
@@ -230,6 +247,11 @@ function container(c: string) {
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) b.add(box(0.1, 2.6, 0.34, 0), sh(c, -0.18), { p: [s * 1.52, 1.5, -3 + i * 0.75] });
   b.add(box(0.1, 2.6, 0.1, 0), '#dddddd', { p: [0.3, 1.5, 3.54] }).add(box(0.1, 2.6, 0.1, 0), '#dddddd', { p: [-0.3, 1.5, 3.54] });
   return b.build();
+}
+function cactus(h: number, c: string) {
+  const b = new Builder().limb([0, 0, 0], [0, h, 0], 0.34, c, {}, 9);
+  for (const [s, y, l] of [[-1, 0.42, 0.34], [1, 0.58, 0.28]]) b.limb([0, h * y, 0], [s * 0.95, h * y + 0.1, 0], 0.22, sh(c, -0.06), {}, 8).limb([s * 0.95, h * y + 0.1, 0], [s * 0.95, h * (y + l), 0], 0.22, sh(c, 0.05), {}, 8);
+  return b.add(sph(0.16, 7), '#ff6f91', { p: [0, h + 0.36, 0] }).build();
 }
 /** two containers below, one across the top */
 function stack(cols: string[]) {

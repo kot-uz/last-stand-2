@@ -1,6 +1,6 @@
 # Last Stand 3D
 
-A 3D remake of Last Stand: lead a squad of survivors down a road full of zombies, free allies, pick up weapons and beat six bosses. The rules and the first four chapters come from the original game; the picture and chapters 5-6 (Frozen Pass, Port Hope) are new.
+A 3D remake of Last Stand: lead a squad of survivors down a road full of zombies, free allies, pick up weapons and beat seven bosses. The rules and the first four chapters come from the original game; the picture and chapters 5-7 (Frozen Pass, Port Hope, Dead Sands) are new.
 
 Everything is generated in code - there are no model, texture or sound files.
 

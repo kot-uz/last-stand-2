@@ -173,6 +173,27 @@ export function bossPuppet(kind: BossKind): Puppet {
       }
       break;
     }
+    case 'worm': {
+      const hide = '#c98a4e', plate = '#8a5230', belly = '#e8bd86';
+      // a chain of body rings, each bending relative to the one below; the first ring starts underground
+      for (let i = 0; i < 5; i++) {
+        const r = 1.75 - i * 0.12, seg = new Builder();
+        seg.add(sph(r, 16), i % 2 ? hide : sh(hide, -0.08), { p: [0, 0.6, 0], s: [1, 0.72, 1] }).add(torus(r * 0.93, 0.2, 20), plate, { p: [0, 0.05, 0], r: [HALF, 0, 0] }).add(sph(r * 0.7, 12), belly, { p: [0, 0.6, r * 0.42], s: [0.9, 0.75, 0.9] });
+        for (let k = 0; k < 5; k++) { const a = Math.PI + (k + 0.5) * Math.PI / 5; seg.add(cone(0.24, 0.95, 5), '#4d2f1e', { p: [Math.cos(a) * r, 0.75, Math.sin(a) * r], r: [Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1] }); }
+        P.joint('s' + i, seg, i ? [0, 1.25, 0] : [0, -0.4, 0], i ? 's' + (i - 1) : 'root');
+      }
+      const head = new Builder();
+      head.add(sph(1.4, 18), hide, { p: [0, 0.5, 0] }).add(torus(1.12, 0.3, 20), plate, { p: [0, 0.65, 1.0], s: [1, 1, 1.2] }).add(sph(1.02, 14), '#5a1020', { p: [0, 0.65, 0.95], s: [1, 1, 0.4] }).add(sph(0.45, 10), '#ff7a2a', { p: [0, 0.65, 1.25], s: [1, 1, 0.35], em: 1.8 });
+      for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; head.add(cone(0.13, 0.62, 5), '#fff3d6', { p: [Math.cos(a) * 0.84, 0.65 + Math.sin(a) * 0.84, 1.42], r: [0, 0, a + HALF] }); }
+      for (const s of [-1, 1]) for (const [x, y] of [[0.75, 1.55], [1.15, 1.2]]) head.add(sph(0.17, 8), '#ffe04a', { p: [s * x, y, 0.75], em: 2.8 });
+      P.joint('head', head, [0, 1.3, 0.1], 's4');
+      for (let i = 0; i < 4; i++) {
+        const a = i * HALF + HALF / 2;
+        P.joint('m' + i, new Builder().limb([0, 0, 0], [0, 0.65, 0.5], 0.24, plate).add(cone(0.24, 1.0, 6), '#3a2116', { p: [0, 0.85, 1.05], r: [1.7, 0, 0] }), [Math.cos(a) * 1.15, 0.65 + Math.sin(a) * 1.15, 1.0], 'head');
+        P.j['m' + i].rotation.order = 'ZXY';
+      }
+      break;
+    }
   }
   void dome;
   return P;
@@ -186,7 +207,7 @@ export function poseBoss(P: Puppet, b: Boss, dead = 0) {
   const t = b.anim, J = P.j, R = P.root;
   R.position.set(wx(b.x), 0, wz(b.y));
   R.rotation.set(-dead * 1.35, dead * 0.3, dead * 0.25);
-  R.scale.setScalar(b.kind === 'wendigo' ? 0.86 : 1);
+  R.scale.setScalar(b.kind === 'wendigo' || b.kind === 'worm' ? 0.86 : 1);
   R.position.y = -dead * 0.5;
   switch (b.kind) {
     case 'butcher': {
@@ -252,6 +273,15 @@ export function poseBoss(P: Puppet, b: Boss, dead = 0) {
         J['u' + i].rotation.set(0, side * (-0.5 + k * 0.5) + w * 0.12, side * (w * 0.1 + raise * 0.7));
         J['l' + i].rotation.set(0, 0, side * (Math.sin(t * 2.2 + i * 1.9 - 0.9) * 0.16 + raise * 0.5));
       }
+      break;
+    }
+    case 'worm': {
+      const st = b.state, up = dead ? 1 : st === 'hunt' ? 0 : st === 'dive' ? 1 - Math.min(1, b.t / 0.55) : st === 'erupt' ? Math.min(1, b.t / 0.14) : st === 'rise' ? Math.min(1, b.t / 0.65) : 1;
+      R.position.y -= (1 - up * (2 - up)) * 11;
+      const rear = st === 'slam' ? Math.min(1, b.t / 0.6) : 0, open = st === 'swarm' || st === 'erupt' ? 1 : rear * 0.6;
+      for (let i = 0; i < 5; i++) J['s' + i].rotation.set(st === 'erupt' ? -0.04 : 0.09 * (i - 1.2) - rear * 0.16, 0, Math.sin(t * 1.9 - i * 0.7) * 0.1);
+      J.head.rotation.set(st === 'erupt' ? -0.7 : 0.1 - rear * 0.3, Math.sin(t * 1.1) * 0.15, 0);
+      for (let i = 0; i < 4; i++) J['m' + i].rotation.set(0.35 - open * 0.75 + Math.sin(t * 5 + i) * 0.08, 0, i * HALF + HALF / 2 - HALF);
       break;
     }
   }

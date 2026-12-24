@@ -112,8 +112,10 @@ export interface Boss {
   anim: number;
   aimX: number;
   cycle: number;
-  /** charges left in the current series (wendigo) */
+  /** charges or burrow attacks left in the current series (wendigo, worm) */
   combo?: number;
+  /** underground: cannot be targeted or damaged */
+  hidden?: boolean;
   alpha: number;
   dead: boolean;
   entered: boolean;
@@ -368,7 +370,7 @@ export class World {
 
   damageBoss(dmg: number) {
     const b = this.boss;
-    if (!b || b.dead || !b.entered) return;
+    if (!b || b.dead || !b.entered || b.hidden) return;
     b.hp -= dmg;
     b.flash = 0.06;
     if (b.hp <= 0) {

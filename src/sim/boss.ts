@@ -41,6 +41,7 @@ export function updateBoss(w: World, dt: number) {
     case 'colossus': colossus(w, b, dt, lx, top, fast); break;
     case 'wendigo': wendigo(w, b, dt, lx, top, fast); break;
     case 'leviathan': leviathan(w, b, dt, top, fast); break;
+    case 'worm': worm(w, b, dt, lx, top, fast); break;
   }
 
   // body contact
@@ -340,6 +341,80 @@ function leviathan(w: World, b: Boss, dt: number, top: number, fast: number) {
       if (b.t > 0.4) {
         for (let i = 0; i < (b.phase === 2 ? 4 : 3); i++) w.shots.push({ kind: 'egg', sx: b.x, sy: b.y, tx: lerp(90, VIEW_W - 90, w.rng.next()), ty: top + 380 + w.rng.next() * 160, t: 0, dur: 1, dead: false });
         w.sound('spit');
+        next(b, 'idle');
+      }
+      break;
+  }
+}
+
+/** radius of the worm's eruption and its distance ahead of the squad centre */
+export const ERUPT_R = 80;
+export const ERUPT_AHEAD = 25;
+
+/** burrows and bursts out under the squad (twice in a row when enraged), sends shock waves and scarab swarms */
+function worm(w: World, b: Boss, dt: number, lx: number, top: number, fast: number) {
+  // lower than the other bosses: the raised head must stay clear of the health bar
+  const home = top + 245;
+  switch (b.state) {
+    case 'idle':
+      b.x = approach(b.x, VIEW_W / 2 + Math.sin(b.anim * 0.5) * 120, 70 * dt);
+      b.y = approach(b.y, home, 90 * dt);
+      if (b.t > 1.8 * fast) {
+        const act = ['dive', 'slam', 'swarm'][b.cycle++ % 3];
+        if (act === 'dive') { b.combo = b.phase === 2 ? 2 : 1; w.sound('bossroar'); }
+        next(b, act);
+      }
+      break;
+    case 'dive':
+      if (w.fxRng.next() < 0.5) w.emit('dust', b.x, b.y);
+      if (b.t > 0.6) {
+        b.hidden = true;
+        b.y = top - 400;
+        b.aimX = clamp(lx, 70, VIEW_W - 70);
+        next(b, 'hunt');
+        w.sound('alarm');
+      }
+      break;
+    case 'hunt':
+      // the mark is fixed from the start, so stepping aside always works
+      if (w.fxRng.next() < 0.4) w.emit('dust', b.aimX, w.squadY - ERUPT_AHEAD);
+      if (b.t > 1.05) {
+        b.hidden = false;
+        b.x = b.aimX;
+        b.y = w.squadY - ERUPT_AHEAD;
+        for (const m of [...w.squad]) if (dist2(m.x, m.y, b.x, b.y) < ERUPT_R * ERUPT_R) w.hurtMember(m, 42);
+        for (const z of w.zombies) if (!z.dead && dist2(z.x, z.y, b.x, b.y) < ERUPT_R * ERUPT_R) w.killZombie(z, false);
+        w.emit('slam', b.x, b.y);
+        w.emit('shake', 0, 0, 14);
+        w.sound('slam');
+        next(b, 'erupt');
+      }
+      break;
+    case 'erupt':
+      if (b.t > 1.1) {
+        b.combo = (b.combo ?? 1) - 1;
+        if (b.combo) next(b, 'dive');
+        else { b.hidden = true; b.y = home; b.x = VIEW_W / 2; next(b, 'rise'); }
+      }
+      break;
+    case 'rise':
+      if (w.fxRng.next() < 0.5) w.emit('dust', b.x, b.y);
+      if (b.t > 0.7) { b.hidden = false; next(b, 'idle'); }
+      break;
+    case 'slam':
+      if (b.t > 0.8) {
+        for (let i = 0; i < b.phase; i++) w.waves.push({ kind: 'shock', x: 0, y: b.y + b.r - i * 210, r: 0, speed: 320, gap: lerp(90, VIEW_W - 90, w.rng.next()), gapW: 140, dmg: 28, hit: [], dead: false });
+        w.emit('shake', 0, 0, 14);
+        w.emit('slam', b.x, b.y + b.r);
+        w.sound('slam');
+        next(b, 'idle');
+      }
+      break;
+    case 'swarm':
+      if (b.t > 0.5) {
+        for (let i = 0; i < (b.phase === 2 ? 14 : 10); i++) w.spawnZombie('crawler', b.x + (w.rng.next() - 0.5) * 220, b.y + b.r + w.rng.next() * 50);
+        w.emit('scream', b.x, b.y, 400);
+        w.sound('scream');
         next(b, 'idle');
       }
       break;

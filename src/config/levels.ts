@@ -3,7 +3,7 @@ import type { BossKind, ZombieType } from './enemies';
 import type { PropKind } from './props';
 import type { WeaponId } from './weapons';
 
-export type BiomeId = 'suburbs' | 'highway' | 'neon' | 'fort' | 'snow' | 'port';
+export type BiomeId = 'suburbs' | 'highway' | 'neon' | 'fort' | 'snow' | 'port' | 'desert';
 
 export interface ChapterDef {
   id: number;
@@ -31,8 +31,12 @@ export const CHAPTERS: ChapterDef[] = [
     story: 'Рассвет застал нас над горами. Лёд сковал винты, и вертолёт рухнул на перевале. Рация ещё жива: в порту Надежды ждёт корабль. Осталось спуститься с гор, пока метель не замела дорогу.' },
   { id: 5, name: 'Порт Надежды', biome: 'port', subtitle: 'Глава 6', color: '#3ddbc0',
     story: 'Внизу блестит море. Корабль стоит у дальнего причала и ждёт до полудня. Между ним и нами доки, мост и всё, что выползло из воды.',
-    outro: { id: 100, label: 'Финал', title: 'Отдать швартовы',
+    outro: { id: 100, label: 'Эпилог', title: 'Отдать швартовы',
       text: 'Левиафан уходит под воду, и причал наконец затихает. Отряд поднимается по трапу, кто-то смеётся впервые за много недель. Берег тает в дымке. Где-то там, за горизонтом, есть острова, куда эпидемия не добралась.' } },
+  { id: 6, name: 'Мёртвые пески', biome: 'desert', subtitle: 'Глава 7', color: '#f0b04a',
+    story: 'Шторм выбросил корабль на пустынный берег. Радио ловит новый голос: в оазисе за дюнами есть вода и живые люди. Идти придётся через пески, а под ними что-то движется.',
+    outro: { id: 101, label: 'Финал', title: 'Оазис',
+      text: 'Червь затих, и пустыня впервые молчит. За последней дюной зеленеют пальмы, у колодца горят костры. Навстречу отряду выходят люди, живые. Сегодня никто никуда не идёт.' } },
 ];
 
 export type ForkSide = 'survivors' | 'weapon' | 'horde' | 'traps' | 'power' | 'medkit' | 'mystery';
@@ -350,6 +354,57 @@ export const LEVELS: LevelDef[] = [
     obstacles: { kinds: ['car', 'barrier'], density: 0.5 },
     weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
     events: [{ type: 'horde', at: 0.5, size: 50 }],
+  },
+
+  // ───────── Chapter 7: Dead Sands ─────────
+  {
+    id: '7-1', chapter: 6, index: 24, name: 'Выжженный берег', desc: 'Прятаться негде. Бегуны выскакивают из-за дюн с двух сторон.',
+    length: 9400, seed: 701, speed: 106,
+    spawns: { walker: [2.1, 3.3], runner: [0.8, 1.3], brute: [0.07, 0.15], spitter: [0.06, 0.13], bloater: [0.08, 0.16] },
+    objects: O(0.45, 0.48),
+    obstacles: { kinds: ['car', 'fence', 'spikes'], density: 0.55 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'flank', at: 0.18, count: 16, zt: 'runner' }, { type: 'horde', at: 0.35, size: 60 }, { type: 'bus', at: 0.5 }, { type: 'flank', at: 0.68, count: 20, zt: 'runner' }, { type: 'horde', at: 0.91, size: 70 }],
+  },
+  {
+    id: '7-2', chapter: 6, index: 25, name: 'Зыбучие пески', desc: 'По краям зыбучие пески, пройти можно только по узкой насыпи.',
+    length: 9800, seed: 702, speed: 106,
+    spawns: { walker: [2.1, 3.3], runner: [0.7, 1.2], brute: [0.08, 0.16], bloater: [0.12, 0.24], spitter: [0.07, 0.15], screamer: [0.04, 0.09] },
+    objects: O(0.45, 0.48),
+    obstacles: { kinds: ['fence', 'barrier', 'spikes'], density: 0.55 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'narrow', at: 0.15, len: 1600, width: 300 },
+      { type: 'horde', at: 0.4, size: 62 },
+      { type: 'airdrop', at: 0.48, weapon: 'flamer' },
+      { type: 'narrow', at: 0.58, len: 2000, width: 280 },
+      { type: 'horde', at: 0.92, size: 72, mix: [['walker', 5], ['runner', 2], ['bloater', 0.5]] },
+    ],
+  },
+  {
+    id: '7-3', chapter: 6, index: 26, name: 'Кладбище караванов', desc: 'Ржавые машины, старые мины и последние запасы. Собери сильный отряд, дальше живёт хозяин песков.',
+    length: 10600, seed: 703, speed: 108,
+    spawns: { walker: [2.3, 3.5], runner: [0.7, 1.3], brute: [0.1, 0.2], riot: [0.12, 0.25], bloater: [0.1, 0.2], spitter: [0.07, 0.14], screamer: [0.04, 0.09] },
+    objects: O(0.46, 0.5),
+    obstacles: { kinds: ['car', 'car', 'fire', 'spikes'], density: 0.7 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [
+      { type: 'gauntlet', at: 0.12, rows: 5 },
+      { type: 'horde', at: 0.3, size: 62 },
+      { type: 'fork', at: 0.4, len: 1000, left: ['survivors', 'survivors', 'horde'], right: ['weapon', 'power', 'traps'] },
+      { type: 'minefield', at: 0.58, rows: 6 },
+      { type: 'bus', at: 0.73 },
+      { type: 'horde', at: 0.92, size: 78, mix: [['walker', 4], ['runner', 2], ['brute', 0.25], ['riot', 0.6]] },
+    ],
+  },
+  {
+    id: '7-4', chapter: 6, index: 27, name: 'Хозяин песков', desc: 'Червь уходит под землю и вырывается под отрядом. Увидел красный круг, сразу уходи в сторону.',
+    length: 4800, seed: 704, speed: 106, boss: 'worm',
+    spawns: { walker: [2.0, 2.8], runner: [0.7, 1.0], brute: [0.05, 0.1], spitter: [0.04, 0.08] },
+    objects: O(0.5, 0.55, { power: 0.3 }),
+    obstacles: { kinds: ['car', 'fence'], density: 0.5 },
+    weapons: ['rifle', 'launcher', 'flamer', 'minigun', 'railgun'], allies: ['rifleman', 'gunner', 'sniper', 'medic', 'demo'],
+    events: [{ type: 'horde', at: 0.5, size: 52 }],
   },
 ];
 

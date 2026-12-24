@@ -10,6 +10,7 @@ import { POWERS, type PowerId } from '../config/props';
 import { LEADER_WEAPONS } from '../config/weapons';
 import { clamp, damp, lerp } from '../core/util';
 import { ROAD_L, ROAD_R, VIEW_W, World, type Boss, type Member, type Prop } from '../sim/world';
+import { ERUPT_AHEAD, ERUPT_R } from '../sim/boss';
 import { Env } from './env';
 import { Effects, type Corpse } from './fx';
 import { Batch, G, S, lin, wx, wz, type Inst, type Rig } from './kit';
@@ -553,6 +554,12 @@ export class Renderer {
       const a = 0.4 + Math.abs(Math.sin(this.time * 14)) * 0.3, x = wx(b.aimX), z0 = wz(b.y), z1 = wz(w.camBottom);
       g.put(Shape.Box, Mode.GroundStreak, x, 0.07, (z0 + z1) / 2, (b.r + 6) * 2 * S, 1, 0, lin('#ff2020'), a * 0.55, true, 1, 0, 0, z1 - z0);
       for (let z = z0 + 4 + (this.time * 12) % 4; z < z1; z += 4) g.put(Shape.Chevron, Mode.Ground, x, 0.09, z, 2.6, -2.2, 0, lin('#ffd0c0'), a + 0.2, true, 1.2);
+    }
+    if (b && !b.dead && b.kind === 'worm' && b.state === 'hunt') {
+      const x = wx(b.aimX), z = wz(w.squadY - ERUPT_AHEAD), r = ERUPT_R * 2 * S, k = clamp(b.t / 1.05, 0, 1), c = lin('#ff3a20');
+      g.put(Shape.Dot, Mode.Ground, x, 0.08, z, r, r, 0, c, 0.35);
+      g.put(Shape.Target, Mode.Ground, x, 0.09, z, r, r, 0, c, 0.95, true, 1.3);
+      g.put(Shape.Ring, Mode.Ground, x, 0.1, z, r * k, r * k, 0, c, 0.9, true, 1.4);
     }
     for (const v of w.waves) {
       if (v.dead) continue;
