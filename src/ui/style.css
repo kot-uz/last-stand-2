@@ -75,6 +75,7 @@ button { font-family: var(--font-h); cursor: pointer; border: 0; color: inherit;
   animation: fadeIn 0.25s ease-out;
 }
 .screen.dim { background: linear-gradient(180deg, rgba(10,11,16,0.92), rgba(10,11,16,0.86)); }
+.screen.dim.result { background: rgba(10,11,16,0.5); }
 .screen.scroll { overflow-y: auto; touch-action: pan-y; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes popIn { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }

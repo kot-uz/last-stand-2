@@ -42,6 +42,8 @@ export class Effects {
   hints: { text: string; life: number }[] = [];
   rng = new Rng(1234);
   low = false;
+  /** the picture is paused: nothing new may appear */
+  frozen = false;
   private pool: Particle[] = [];
   private blasts: { x: number; y: number; r: number }[] = [];
 
@@ -52,6 +54,7 @@ export class Effects {
 
   /** x, z in world units */
   p(sh: Shape, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, color: string, o: Partial<Particle> = {}) {
+    if (this.frozen) return;
     if (this.parts.length >= (this.low ? MAX_P / 2 : MAX_P)) return;
     const q = this.pool.pop() ?? ({} as Particle);
     q.sh = sh; q.mode = Mode.Billboard; q.add = false;

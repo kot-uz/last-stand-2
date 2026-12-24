@@ -84,7 +84,8 @@ export class App {
     this.last = t;
     const w = this.world;
     if (this.mode !== 'play') this.input.flush();
-    const running = this.mode === 'play' || this.mode === 'title' || this.mode === 'menu' || this.mode === 'end';
+    // a finished level stays frozen behind the result window; menus animate only the demo world
+    const running = this.mode === 'play' || (w.demo && this.mode !== 'pause');
     if (running) {
       this.acc += dt;
       while (this.acc >= STEP) {
@@ -108,7 +109,9 @@ export class App {
     if (this.mode === 'play') {
       this.hud.update(w, this.r.fx, dt);
       audio.music(dt, Math.min(1, w.zombies.length / 60 + (w.boss ? 0.6 : 0)), true);
-      if (w.state !== 'playing' && w.endT > (w.state === 'won' ? 1.8 : 1.4)) this.endLevel();
+      // reaching the camp ends at once; a boss kill waits for its coins to fly in, a defeat for the last fall
+      const hold = w.state === 'lost' ? 1.4 : w.level.boss ? 1.8 : 0;
+      if (w.state !== 'playing' && w.endT >= hold) this.endLevel();
     }
     requestAnimationFrame(tt => this.frame(tt));
   }
@@ -255,6 +258,8 @@ export class App {
   endLevel() {
     this.mode = 'end';
     const w = this.world;
+    // coins already flying to the squad when the picture freezes still count
+    for (const c of w.coins) if (c.magnet && !c.dead) { c.dead = true; w.stats.coins += c.v; }
     const res = finishLevel(w);
     this.hud.root.innerHTML = '';
     if (w.level.endless) return this.showEndless(res);
@@ -276,7 +281,7 @@ export class App {
     const title = res.won ? (w.level.boss ? 'Босс повержен!' : 'Убежище достигнуто') : 'Отряд погиб';
     const goals = ['Дойти до конца', `Спасти ${s.rescued}/${Math.ceil(s.available * 0.6)}`, 'Без потерь'];
     const tips = ['Спасай выживших: каждый боец — это ещё один ствол.', 'Улучшения «Калибр» и «Бронежилеты» сильно помогают.', 'Стреляй по бочкам рядом с толпой зомби.', 'Не стой на месте, когда плюются кислотой.', 'Широкий отряд цепляет препятствия — следи за проходами.'];
-    const el = h(`<div class="screen dim scroll"><div class="panel modal">
+    const el = h(`<div class="screen dim result scroll"><div class="panel modal">
       <div class="result-title ${res.won ? 'win' : 'lose'}">${title}</div>
       ${res.won ? `<div class="big-stars">${[0, 1, 2].map(i => `<span class="big-star" data-i="${i}">★</span>`).join('')}</div>
         <div class="star-goals">${goals.map((g, i) => `<div class="${res.starFlags[i] ? 'ok' : ''}">${g}</div>`).join('')}</div>` : `<div class="note">${tips[Math.floor(Math.random() * tips.length)]}</div>`}

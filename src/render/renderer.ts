@@ -215,7 +215,7 @@ export class Renderer {
     c.position.set(lerp(tx, px, k), lerp(ty, py, k), z0 + lerp(tz, pz, k));
     const look = new THREE.Vector3(lerp(bx + lerp(-1.2, -0.6, wide) + sway, px, k), lerp(0.9, 0, k), z0 + lerp(-13, pz - py / Math.tan(f.pitch), k));
     const s = this.fx.shake * 0.014 * (0.4 + 0.6 * k);
-    if (s > 0) { c.position.x += (Math.random() - 0.5) * s * 2; c.position.y += (Math.random() - 0.5) * s * 2; look.x += (Math.random() - 0.5) * s; look.z += (Math.random() - 0.5) * s; }
+    if (s > 0 && dt > 0) { c.position.x += (Math.random() - 0.5) * s * 2; c.position.y += (Math.random() - 0.5) * s * 2; look.x += (Math.random() - 0.5) * s; look.z += (Math.random() - 0.5) * s; }
     c.lookAt(look);
     c.updateMatrixWorld();
 
@@ -242,6 +242,7 @@ export class Renderer {
     const fx = this.fx;
     fx.consume(w);
     fx.update(dt, w);
+    fx.frozen = dt === 0;
     this.updateCamera(w, dt || (this.camMode === 'play' ? 0 : realDt));
     this.ground.begin(); this.air.begin();
     for (const k in this.b) this.b[k].begin();
@@ -357,7 +358,6 @@ export class Renderer {
 
   private drawSquad(w: World) {
     const run = w.scroll > 5 ? 1 : 0.15;
-    const cheer = w.state === 'won' && w.endT > 0.8;
     w.squad.forEach((m, i) => {
       let s = this.lean.get(m);
       if (!s) this.lean.set(m, (s = { x: m.x, l: 0 }));
@@ -369,11 +369,8 @@ export class Renderer {
       const sc = CHAR * (i === 0 ? 1.08 : 1) * (m.join > 0 ? 1 + Math.sin(m.join * Math.PI) * 0.35 : 1);
       const jump = m.join > 0 ? Math.sin(m.join * Math.PI) * 0.8 : 0;
       const yaw = Math.PI - s.l * 0.9, roll = s.l * 0.45;
-      if (cheer && this.camMode === 'play') { this.b['n_' + m.cls].put(x, Math.abs(Math.sin(this.time * 7 + m.id)) * 0.3, z, yaw, sc, o, 0, roll); }
-      else {
-        this.b['s_' + m.cls].put(x, jump, z, yaw, sc, o, 0.04, roll);
-        this.b['g_' + (i === 0 ? w.weapon.def.id : ALLIES[m.cls].weapon)].put(x, jump, z + m.recoil * 0.1, yaw, sc, { phase: o.phase, amp: run }, 0.04, roll);
-      }
+      this.b['s_' + m.cls].put(x, jump, z, yaw, sc, o, 0.04, roll);
+      this.b['g_' + (i === 0 ? w.weapon.def.id : ALLIES[m.cls].weapon)].put(x, jump, z + m.recoil * 0.1, yaw, sc, { phase: o.phase, amp: run }, 0.04, roll);
       if (m.join > 0) { this.glow(x, 1, z, 4, '#2ec4b6', m.join, 1.4); this.ground.put(Shape.Ring, Mode.Ground, x, 0.1, z, 5 - m.join * 4, 5 - m.join * 4, 0, lin('#2ec4b6'), m.join, true, 1.5); }
       if (i === 0) this.ground.put(Shape.Ring, Mode.Ground, x, 0.07, z, 2.1, 2.1, 0, lin('#2ef0dc'), 0.95, true, 1.1);
     });
@@ -455,7 +452,7 @@ export class Renderer {
   private drawProp(p: Prop, x: number, z: number) {
     const t = this.time, fl = p.flash > 0;
     const o: Inst = { flash: fl ? 0.4 : 0 };
-    const jx = fl ? (Math.random() - 0.5) * 0.12 : 0, sq: [number, number, number] = fl ? [1.03, 0.96, 1.03] : [1, 1, 1];
+    const jx = fl && !this.fx.frozen ? (Math.random() - 0.5) * 0.12 : 0, sq: [number, number, number] = fl ? [1.03, 0.96, 1.03] : [1, 1, 1];
     const B = this.b;
     switch (p.kind) {
       case 'crate': B.crate.put(x + jx, 0, z, ((p.id * 13) % 7 - 3) * 0.03, sq, o); break;
